@@ -94,6 +94,14 @@ function DiagnostikInner() {
 }
 
 function DiagBody({ data }: { data: DiagnosticsData }) {
+  if (data.authError) {
+    return (
+      <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-5 text-sm text-destructive">
+        Gagal memuat statistik cache: {data.authError}. Silakan login ulang sebagai admin.
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

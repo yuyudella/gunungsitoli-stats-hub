@@ -8,6 +8,7 @@ export const runSync = createServerFn({ method: "POST" }).handler(async () => {
 });
 
 export interface DiagnosticsData {
+  authError?: string | null;
   folderId: string | null;
   serviceAccount: { ok: boolean; email: string | null; projectId: string | null; error?: string };
   accessToken: { ok: boolean; error?: string };
@@ -27,7 +28,21 @@ export interface DiagnosticsData {
 
 export const getDiagnostics = createServerFn({ method: "GET" }).handler(async (): Promise<DiagnosticsData> => {
   const { requireAdmin } = await import("./admin.server");
-  requireAdmin();
+  try {
+    requireAdmin();
+  } catch (e) {
+    return {
+      authError: (e as Error).message,
+      folderId: null,
+      serviceAccount: { ok: false, email: null, projectId: null, error: (e as Error).message },
+      accessToken: { ok: false, error: (e as Error).message },
+      driveApi: { ok: false, error: (e as Error).message },
+      sheetsApi: { ok: false, error: (e as Error).message },
+      counts: { total: 0, valid: 0, invalid: 0, archived: 0 },
+      lastRun: { at: null, status: null, runId: null },
+      spreadsheets: [],
+    };
+  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { probeAccessToken, readGoogleCreds } = await import("./google/jwt.server");
   const { probeDrive } = await import("./google/drive.server");
