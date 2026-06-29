@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getDashboardData, type DashboardKegiatan } from "@/lib/dashboard.functions";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/kegiatan")({
+export const Route = createFileRoute("/kegiatan/")({
   head: () => ({
     meta: [
       { title: "Kegiatan — SIMOBPS" },

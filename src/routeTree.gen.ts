@@ -15,10 +15,10 @@ import { Route as SinkronisasiRouteImport } from './routes/sinkronisasi'
 import { Route as PenggunaRouteImport } from './routes/pengguna'
 import { Route as PengaturanRouteImport } from './routes/pengaturan'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as KegiatanRouteImport } from './routes/kegiatan'
 import { Route as DokumentasiRouteImport } from './routes/dokumentasi'
 import { Route as DiagnostikRouteImport } from './routes/diagnostik'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as KegiatanIndexRouteImport } from './routes/kegiatan.index'
 import { Route as KegiatanIdRouteImport } from './routes/kegiatan.$id'
 import { Route as DetailKegiatanIdRouteImport } from './routes/detail-kegiatan.$id'
 import { Route as ApiPublicSyncRouteImport } from './routes/api/public/sync'
@@ -53,11 +53,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const KegiatanRoute = KegiatanRouteImport.update({
-  id: '/kegiatan',
-  path: '/kegiatan',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const DokumentasiRoute = DokumentasiRouteImport.update({
   id: '/dokumentasi',
   path: '/dokumentasi',
@@ -73,10 +68,15 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KegiatanIndexRoute = KegiatanIndexRouteImport.update({
+  id: '/kegiatan/',
+  path: '/kegiatan/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KegiatanIdRoute = KegiatanIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => KegiatanRoute,
+  id: '/kegiatan/$id',
+  path: '/kegiatan/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DetailKegiatanIdRoute = DetailKegiatanIdRouteImport.update({
   id: '/detail-kegiatan/$id',
@@ -93,7 +93,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
   '/dokumentasi': typeof DokumentasiRoute
-  '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
@@ -102,13 +101,13 @@ export interface FileRoutesByFullPath {
   '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
+  '/kegiatan/': typeof KegiatanIndexRoute
   '/api/public/sync': typeof ApiPublicSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
   '/dokumentasi': typeof DokumentasiRoute
-  '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
@@ -117,6 +116,7 @@ export interface FileRoutesByTo {
   '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
+  '/kegiatan': typeof KegiatanIndexRoute
   '/api/public/sync': typeof ApiPublicSyncRoute
 }
 export interface FileRoutesById {
@@ -124,7 +124,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
   '/dokumentasi': typeof DokumentasiRoute
-  '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
@@ -133,6 +132,7 @@ export interface FileRoutesById {
   '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
+  '/kegiatan/': typeof KegiatanIndexRoute
   '/api/public/sync': typeof ApiPublicSyncRoute
 }
 export interface FileRouteTypes {
@@ -141,7 +141,6 @@ export interface FileRouteTypes {
     | '/'
     | '/diagnostik'
     | '/dokumentasi'
-    | '/kegiatan'
     | '/login'
     | '/pengaturan'
     | '/pengguna'
@@ -150,13 +149,13 @@ export interface FileRouteTypes {
     | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
+    | '/kegiatan/'
     | '/api/public/sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/diagnostik'
     | '/dokumentasi'
-    | '/kegiatan'
     | '/login'
     | '/pengaturan'
     | '/pengguna'
@@ -165,13 +164,13 @@ export interface FileRouteTypes {
     | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
+    | '/kegiatan'
     | '/api/public/sync'
   id:
     | '__root__'
     | '/'
     | '/diagnostik'
     | '/dokumentasi'
-    | '/kegiatan'
     | '/login'
     | '/pengaturan'
     | '/pengguna'
@@ -180,6 +179,7 @@ export interface FileRouteTypes {
     | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
+    | '/kegiatan/'
     | '/api/public/sync'
   fileRoutesById: FileRoutesById
 }
@@ -187,7 +187,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DiagnostikRoute: typeof DiagnostikRoute
   DokumentasiRoute: typeof DokumentasiRoute
-  KegiatanRoute: typeof KegiatanRouteWithChildren
   LoginRoute: typeof LoginRoute
   PengaturanRoute: typeof PengaturanRoute
   PenggunaRoute: typeof PenggunaRoute
@@ -195,6 +194,8 @@ export interface RootRouteChildren {
   StatistikRoute: typeof StatistikRoute
   WilayahRoute: typeof WilayahRoute
   DetailKegiatanIdRoute: typeof DetailKegiatanIdRoute
+  KegiatanIdRoute: typeof KegiatanIdRoute
+  KegiatanIndexRoute: typeof KegiatanIndexRoute
   ApiPublicSyncRoute: typeof ApiPublicSyncRoute
 }
 
@@ -242,13 +243,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/kegiatan': {
-      id: '/kegiatan'
-      path: '/kegiatan'
-      fullPath: '/kegiatan'
-      preLoaderRoute: typeof KegiatanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/dokumentasi': {
       id: '/dokumentasi'
       path: '/dokumentasi'
@@ -270,12 +264,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kegiatan/': {
+      id: '/kegiatan/'
+      path: '/kegiatan'
+      fullPath: '/kegiatan/'
+      preLoaderRoute: typeof KegiatanIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/kegiatan/$id': {
       id: '/kegiatan/$id'
-      path: '/$id'
+      path: '/kegiatan/$id'
       fullPath: '/kegiatan/$id'
       preLoaderRoute: typeof KegiatanIdRouteImport
-      parentRoute: typeof KegiatanRoute
+      parentRoute: typeof rootRouteImport
     }
     '/detail-kegiatan/$id': {
       id: '/detail-kegiatan/$id'
@@ -294,23 +295,10 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface KegiatanRouteChildren {
-  KegiatanIdRoute: typeof KegiatanIdRoute
-}
-
-const KegiatanRouteChildren: KegiatanRouteChildren = {
-  KegiatanIdRoute: KegiatanIdRoute,
-}
-
-const KegiatanRouteWithChildren = KegiatanRoute._addFileChildren(
-  KegiatanRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DiagnostikRoute: DiagnostikRoute,
   DokumentasiRoute: DokumentasiRoute,
-  KegiatanRoute: KegiatanRouteWithChildren,
   LoginRoute: LoginRoute,
   PengaturanRoute: PengaturanRoute,
   PenggunaRoute: PenggunaRoute,
@@ -318,18 +306,10 @@ const rootRouteChildren: RootRouteChildren = {
   StatistikRoute: StatistikRoute,
   WilayahRoute: WilayahRoute,
   DetailKegiatanIdRoute: DetailKegiatanIdRoute,
+  KegiatanIdRoute: KegiatanIdRoute,
+  KegiatanIndexRoute: KegiatanIndexRoute,
   ApiPublicSyncRoute: ApiPublicSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
