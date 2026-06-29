@@ -44,28 +44,23 @@ export interface DashboardData {
 
 /** Auto status — dihitung dari data, bukan dari input spreadsheet */
 export function computeKegiatanStatus(args: {
-  target: number;
-  realisasi: number;
-  tanggal_mulai: string | null;
+  persentase: number;
   deadline: string | null;
-}): "Perencanaan" | "Berjalan" | "Monitoring" | "Terlambat" | "Selesai" {
-  const { target, realisasi, tanggal_mulai, deadline } = args;
+}): "Belum Dimulai" | "Sedang Berjalan" | "Selesai" | "Terlambat" {
+  const { persentase, deadline } = args;
   const now = Date.now();
-  const mulai = tanggal_mulai ? new Date(tanggal_mulai).getTime() : null;
   const akhir = deadline ? new Date(deadline).getTime() : null;
-  if (target > 0 && realisasi >= target) return "Selesai";
-  if (akhir != null && akhir < now && (target === 0 || realisasi < target)) return "Terlambat";
-  if (mulai != null && mulai > now) return "Perencanaan";
-  if (realisasi > 0) return "Berjalan";
-  if (mulai != null && mulai <= now) return "Monitoring";
-  return "Perencanaan";
+  if (persentase >= 100) return "Selesai";
+  if (akhir != null && akhir < now) return "Terlambat";
+  if (persentase <= 0) return "Belum Dimulai";
+  return "Sedang Berjalan";
 }
 
 function statusBucket(s: string): "berjalan" | "selesai" | "terlambat" | "lain" {
   const n = s.toLowerCase();
   if (n === "selesai") return "selesai";
   if (n === "terlambat") return "terlambat";
-  if (n === "berjalan" || n === "monitoring") return "berjalan";
+  if (n === "sedang berjalan" || n === "berjalan" || n === "monitoring") return "berjalan";
   return "lain";
 }
 
@@ -75,17 +70,28 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
   const [{ data: spreadsheets }, { data: kegiatan }, { data: wilayah }, { data: petugas }, { data: state }] = await Promise.all([
     supabaseAdmin.from("spreadsheets").select("id,name,status").neq("status", "archived"),
     supabaseAdmin.from("kegiatan").select("*"),
-    supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,realisasi"),
+    supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,target,realisasi"),
     supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas"),
     supabaseAdmin.from("sync_state").select("last_run_at").eq("id", 1).maybeSingle(),
   ]);
 
   const sMap = new Map((spreadsheets ?? []).map((s) => [s.id, s]));
-  const wMap = new Map<string, { count: number; totalReal: number; names: string[] }>();
+  const wMap = new Map<string, { count: number; totalReal: number; totalTarget: number; pctSum: number; pctCount: number; hasTarget: boolean; names: string[] }>();
   for (const w of wilayah ?? []) {
-    const cur = wMap.get(w.spreadsheet_id) ?? { count: 0, totalReal: 0, names: [] };
+    const cur = wMap.get(w.spreadsheet_id) ?? { count: 0, totalReal: 0, totalTarget: 0, pctSum: 0, pctCount: 0, hasTarget: false, names: [] };
     cur.count++;
-    cur.totalReal += Number(w.realisasi ?? 0);
+    const tw = Number(w.target ?? 0);
+    const rw = Number(w.realisasi ?? 0);
+    cur.totalReal += rw;
+    cur.totalTarget += tw;
+    if (tw > 0) {
+      cur.hasTarget = true;
+      cur.pctSum += Math.min(100, (rw / tw) * 100);
+      cur.pctCount += 1;
+    } else {
+      // wilayah tanpa target dianggap 0% agar tetap menarik rata-rata ke bawah
+      cur.pctCount += 1;
+    }
     const nm = (w.nama_wilayah ?? "").trim();
     if (nm) cur.names.push(nm);
     wMap.set(w.spreadsheet_id, cur);
@@ -105,13 +111,14 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
       const ss = sMap.get(k.spreadsheet_id)!;
       const w = wMap.get(k.spreadsheet_id);
       const p = pMap.get(k.spreadsheet_id);
-      const target = Number(k.target ?? 0);
+      const target = w?.totalTarget ?? Number(k.target ?? 0);
       const realisasi = w?.totalReal ?? 0;
-      const persentase = target > 0 ? Math.min(100, Math.round((realisasi / target) * 100)) : 0;
-      const status = computeKegiatanStatus({
-        target, realisasi,
-        tanggal_mulai: k.tanggal_mulai, deadline: k.deadline,
-      });
+      const hasTarget = (w?.hasTarget ?? false) || Number(k.target ?? 0) > 0;
+      // Progress kegiatan = rata-rata progress seluruh wilayah (bukan total realisasi / total target)
+      const persentase = w && w.pctCount > 0
+        ? Math.min(100, Math.round(w.pctSum / w.pctCount))
+        : 0;
+      const status = computeKegiatanStatus({ persentase, deadline: k.deadline });
       return {
         id: k.spreadsheet_id,
         nama: k.nama ?? ss.name,
@@ -120,7 +127,7 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
         target,
         realisasi,
         persentase,
-        has_target: target > 0,
+        has_target: hasTarget,
         tanggal_mulai: k.tanggal_mulai,
         deadline: k.deadline,
         penanggung_jawab: k.penanggung_jawab ?? "—",
@@ -187,13 +194,21 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
 
     let kegiatan: DashboardKegiatan | null = null;
     if (ss && keg) {
-      const target = Number(keg.target ?? 0);
-      const realisasi = (wilayah ?? []).reduce((a, w) => a + Number(w.realisasi ?? 0), 0);
-      const persentase = target > 0 ? Math.min(100, Math.round((realisasi / target) * 100)) : 0;
-      const status = computeKegiatanStatus({
-        target, realisasi,
-        tanggal_mulai: keg.tanggal_mulai, deadline: keg.deadline,
+      const rows = wilayah ?? [];
+      const totalTarget = rows.reduce((a, w) => a + Number(w.target ?? 0), 0);
+      const realisasi = rows.reduce((a, w) => a + Number(w.realisasi ?? 0), 0);
+      const target = totalTarget > 0 ? totalTarget : Number(keg.target ?? 0);
+      const hasTarget = totalTarget > 0 || Number(keg.target ?? 0) > 0;
+      // Rata-rata progress per wilayah
+      const pcts = rows.map((w) => {
+        const tw = Number(w.target ?? 0);
+        const rw = Number(w.realisasi ?? 0);
+        return tw > 0 ? Math.min(100, (rw / tw) * 100) : 0;
       });
+      const persentase = pcts.length > 0
+        ? Math.min(100, Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length))
+        : 0;
+      const status = computeKegiatanStatus({ persentase, deadline: keg.deadline });
       kegiatan = {
         id: ss.id,
         nama: keg.nama ?? ss.name,
@@ -202,7 +217,7 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
         target,
         realisasi,
         persentase,
-        has_target: target > 0,
+        has_target: hasTarget,
         tanggal_mulai: keg.tanggal_mulai,
         deadline: keg.deadline,
         penanggung_jawab: keg.penanggung_jawab ?? "—",
