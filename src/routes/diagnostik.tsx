@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Activity, CheckCircle2, Loader2, RefreshCw, ServerCog, XCircle } from "lucide-react";
+import { Activity, CheckCircle2, Circle, Loader2, PlayCircle, RefreshCw, ServerCog, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { AuthGate } from "@/components/common/AuthGate";
 import { Button } from "@/components/ui/button";
-import { CardSkeleton } from "@/components/common/Skeletons";
-import { getDiagnostics, getLiveDiagnostics, runSync, type DiagnosticsData, type LiveDiagnosticsData } from "@/lib/sync.functions";
+import {
+  getDiagnostics,
+  runSync,
+  testGoogleConnection,
+  type ConnectionTestResult,
+  type DiagnosticsData,
+} from "@/lib/sync.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/diagnostik")({
@@ -32,9 +37,11 @@ function DiagnostikInner() {
   const qc = useQueryClient();
   const [autoBusy, setAutoBusy] = useState(false);
 
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isFetching, refetch, error } = useQuery({
     queryKey: ["diagnostics"],
     queryFn: () => getDiagnostics(),
+    retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const mut = useMutation({
@@ -68,13 +75,20 @@ function DiagnostikInner() {
         }
       />
 
-      {isLoading || !data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <CardSkeleton /><CardSkeleton /><CardSkeleton /><CardSkeleton />
-        </div>
-      ) : (
-        <DiagBody data={data} />
-      )}
+      <div className="space-y-6">
+        <ConnectionTester />
+        {error ? (
+          <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-5 text-sm text-destructive">
+            Gagal memuat statistik cache: {(error as Error).message}
+          </div>
+        ) : data ? (
+          <DiagBody data={data} />
+        ) : (
+          <div className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            {isFetching ? "Memuat statistik cache…" : "Statistik cache tidak tersedia."}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -82,8 +96,6 @@ function DiagnostikInner() {
 function DiagBody({ data }: { data: DiagnosticsData }) {
   return (
     <div className="space-y-6">
-      <LiveSection />
-
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatusCard title="Service Account" ok={data.serviceAccount.ok}
           detail={data.serviceAccount.email ?? data.serviceAccount.error ?? "—"} />
