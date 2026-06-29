@@ -70,7 +70,7 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
   const [{ data: spreadsheets }, { data: kegiatan }, { data: wilayah }, { data: petugas }, { data: state }] = await Promise.all([
     supabaseAdmin.from("spreadsheets").select("id,name,status").neq("status", "archived"),
     supabaseAdmin.from("kegiatan").select("*"),
-    supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,realisasi"),
+    supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,target,realisasi"),
     supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas"),
     supabaseAdmin.from("sync_state").select("last_run_at").eq("id", 1).maybeSingle(),
   ]);
