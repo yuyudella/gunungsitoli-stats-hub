@@ -98,6 +98,20 @@ export function parseInformasiKegiatan(grid: SheetGrid): ParsedKegiatan {
   };
   if (!grid || grid.length === 0) return empty;
 
+  const tableHeader = grid[0] ?? [];
+  const tableRow = grid[1] ?? [];
+  const idx = buildHeaderIndex(tableHeader.map((x) => String(x ?? "")));
+
+  // Detect whether row 0 is a real table header by counting known aliases
+  const KNOWN_ALIASES = new Set([
+    ...K_ALIASES.nama, ...K_ALIASES.tahun, ...K_ALIASES.tanggal_mulai,
+    ...K_ALIASES.deadline, ...K_ALIASES.penanggung_jawab, ...K_ALIASES.status,
+    ...K_ALIASES.target, ...K_ALIASES.last_update, ...K_ALIASES.keterangan,
+    ...K_ALIASES.level_wilayah,
+  ].map(norm));
+  const headerHits = tableHeader.filter((h) => KNOWN_ALIASES.has(norm(String(h ?? "")))).length;
+  const isTable = headerHits >= 2;
+
   // Heuristic: detect key-value layout (col 0 = label, col 1 = value)
   const kv: Record<string, string> = {};
   let kvHits = 0;
@@ -106,13 +120,11 @@ export function parseInformasiKegiatan(grid: SheetGrid): ParsedKegiatan {
     const k = String(row[0] ?? "").trim();
     const v = String(row[1] ?? "").trim();
     if (!k) continue;
+    // Skip rows that look like part of a table header row
+    if (isTable && row === tableHeader) continue;
     kv[norm(k)] = v;
     kvHits++;
   }
-
-  const tableHeader = grid[0] ?? [];
-  const tableRow = grid[1] ?? [];
-  const idx = buildHeaderIndex(tableHeader.map((x) => String(x ?? "")));
 
   function get(aliases: string[]): string | null {
     for (const a of aliases) {
