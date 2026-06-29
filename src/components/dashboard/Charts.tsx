@@ -11,7 +11,6 @@ import {
   Filler,
 } from "chart.js";
 import { Bar, Doughnut } from "react-chartjs-2";
-import { STATUS_BREAKDOWN, TARGET_REALISASI } from "@/lib/dummy-data";
 
 ChartJS.register(
   CategoryScale,
@@ -31,22 +30,24 @@ const SUCCESS = "#16a34a";
 const DANGER = "#ef4444";
 const MUTED = "#94a3b8";
 
-export function TargetRealisasiChart() {
+export function TargetRealisasiChart({ labels, target, realisasi }: {
+  labels: string[]; target: number[]; realisasi: number[];
+}) {
   return (
     <Bar
       data={{
-        labels: TARGET_REALISASI.labels,
+        labels,
         datasets: [
           {
             label: "Target",
-            data: TARGET_REALISASI.target,
+            data: target,
             backgroundColor: ACCENT + "55",
             borderRadius: 8,
             borderSkipped: false,
           },
           {
             label: "Realisasi",
-            data: TARGET_REALISASI.realisasi,
+            data: realisasi,
             backgroundColor: PRIMARY,
             borderRadius: 8,
             borderSkipped: false,
@@ -66,14 +67,14 @@ export function TargetRealisasiChart() {
   );
 }
 
-export function StatusKegiatanChart() {
+export function StatusKegiatanChart({ labels, values }: { labels: string[]; values: number[] }) {
   return (
     <Doughnut
       data={{
-        labels: STATUS_BREAKDOWN.labels,
+        labels,
         datasets: [
           {
-            data: STATUS_BREAKDOWN.values,
+            data: values,
             backgroundColor: [ACCENT, SUCCESS, DANGER, MUTED],
             borderWidth: 0,
             hoverOffset: 6,

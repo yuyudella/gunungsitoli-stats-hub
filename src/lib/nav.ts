@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Users,
   Settings,
+  ServerCog,
   type LucideIcon,
 } from "lucide-react";
 
@@ -25,7 +26,8 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/statistik", label: "Statistik", icon: BarChart3, group: "main" },
   { to: "/wilayah", label: "Monitoring Wilayah", icon: Map, group: "main" },
   { to: "/dokumentasi", label: "Dokumentasi", icon: Camera, group: "main" },
-  { to: "/sinkronisasi", label: "Sinkronisasi", icon: RefreshCw, group: "main", requiresAuth: true },
+  { to: "/sinkronisasi", label: "Sinkronisasi", icon: RefreshCw, group: "admin", adminOnly: true, requiresAuth: true },
+  { to: "/diagnostik", label: "Diagnostik", icon: ServerCog, group: "admin", adminOnly: true, requiresAuth: true },
   { to: "/pengguna", label: "Pengguna", icon: Users, group: "admin", adminOnly: true, requiresAuth: true },
   { to: "/pengaturan", label: "Pengaturan", icon: Settings, group: "admin", adminOnly: true, requiresAuth: true },
 ];
