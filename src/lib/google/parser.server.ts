@@ -120,8 +120,9 @@ export function parseInformasiKegiatan(grid: SheetGrid): ParsedKegiatan {
     const k = String(row[0] ?? "").trim();
     const v = String(row[1] ?? "").trim();
     if (!k) continue;
-    // Skip rows that look like part of a table header row
-    if (isTable && row === tableHeader) continue;
+    // Skip the table header row (index 0) so key-value heuristic
+    // doesn't use header labels as values (e.g. nama_kegiatan -> "tahun")
+    if (isTable && row === grid[0]) continue;
     kv[norm(k)] = v;
     kvHits++;
   }
