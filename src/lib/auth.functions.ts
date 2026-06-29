@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getCookie, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 export type Role = "admin" | "pengguna";
@@ -21,28 +20,9 @@ const DEMO_USERS: Record<string, { password: string; user: SessionUser }> = {
   },
 };
 
-const COOKIE_NAME = "simobps_session";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 hari
-
-function encode(user: SessionUser): string {
-  return Buffer.from(JSON.stringify(user), "utf8").toString("base64url");
-}
-function decode(value: string): SessionUser | null {
-  try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-    if (parsed && typeof parsed.username === "string" && (parsed.role === "admin" || parsed.role === "pengguna")) {
-      return parsed as SessionUser;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export const getSession = createServerFn({ method: "GET" }).handler(async (): Promise<SessionUser | null> => {
-  const raw = getCookie(COOKIE_NAME);
-  if (!raw) return null;
-  return decode(raw);
+  const { getRequestSession } = await import("./session.server");
+  return getRequestSession();
 });
 
 const loginSchema = z.object({
@@ -57,23 +37,14 @@ export const login = createServerFn({ method: "POST" })
     if (!entry || entry.password !== data.password) {
       throw new Error("Username atau password salah");
     }
-    setCookie(COOKIE_NAME, encode(entry.user), {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: COOKIE_MAX_AGE,
-      secure: true,
-    });
+    const { createSessionToken, setSessionCookie } = await import("./session.server");
+    const sessionToken = createSessionToken(entry.user);
+    setSessionCookie(sessionToken);
     return entry.user;
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {
-  setCookie(COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-    secure: true,
-  });
+  const { clearSessionCookie } = await import("./session.server");
+  clearSessionCookie();
   return { ok: true };
 });
