@@ -1,0 +1,1 @@
+ALTER TABLE public.kegiatan ADD COLUMN IF NOT EXISTS level_wilayah text;

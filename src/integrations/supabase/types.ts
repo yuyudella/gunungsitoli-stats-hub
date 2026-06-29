@@ -19,6 +19,7 @@ export type Database = {
           deadline: string | null
           keterangan: string | null
           last_update: string | null
+          level_wilayah: string | null
           nama: string | null
           penanggung_jawab: string | null
           spreadsheet_id: string
@@ -32,6 +33,7 @@ export type Database = {
           deadline?: string | null
           keterangan?: string | null
           last_update?: string | null
+          level_wilayah?: string | null
           nama?: string | null
           penanggung_jawab?: string | null
           spreadsheet_id: string
@@ -45,6 +47,7 @@ export type Database = {
           deadline?: string | null
           keterangan?: string | null
           last_update?: string | null
+          level_wilayah?: string | null
           nama?: string | null
           penanggung_jawab?: string | null
           spreadsheet_id?: string
