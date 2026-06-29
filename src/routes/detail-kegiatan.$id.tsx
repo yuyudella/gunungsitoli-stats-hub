@@ -1,23 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, FileText, Inbox } from "lucide-react";
-import { PageHeader } from "@/components/common/PageHeader";
-import { Button } from "@/components/ui/button";
-import { statusTone } from "@/components/dashboard/KegiatanCard";
-import { TargetRealisasiChart } from "@/components/dashboard/Charts";
-import { EmptyState } from "@/components/common/EmptyState";
-import { CardSkeleton } from "@/components/common/Skeletons";
-import { getKegiatanDetail } from "@/lib/dashboard.functions";
-import { cn } from "@/lib/utils";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/detail-kegiatan/$id")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `Detail Kegiatan ${params.id} — SIMOBPS` },
-      { name: "description", content: "Detail kegiatan statistik BPS Kota Gunungsitoli." },
-    ],
-  }),
-  component: DetailPage,
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/kegiatan/$id", params: { id: params.id } });
+  },
 });
 
 function DetailPage() {

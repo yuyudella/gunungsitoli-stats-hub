@@ -37,6 +37,7 @@ export function labelForPath(pathname: string): string {
   const match = NAV_ITEMS.find((n) => n.to !== "/" && pathname.startsWith(n.to));
   if (match) return match.label;
   if (pathname.startsWith("/detail-kegiatan")) return "Detail Kegiatan";
+  if (pathname.startsWith("/kegiatan/")) return "Detail Kegiatan";
   if (pathname.startsWith("/login")) return "Masuk";
   return "Halaman";
 }
