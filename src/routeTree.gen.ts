@@ -9,38 +9,215 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WilayahRouteImport } from './routes/wilayah'
+import { Route as StatistikRouteImport } from './routes/statistik'
+import { Route as SinkronisasiRouteImport } from './routes/sinkronisasi'
+import { Route as PenggunaRouteImport } from './routes/pengguna'
+import { Route as PengaturanRouteImport } from './routes/pengaturan'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as KegiatanRouteImport } from './routes/kegiatan'
+import { Route as DokumentasiRouteImport } from './routes/dokumentasi'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DetailKegiatanIdRouteImport } from './routes/detail-kegiatan.$id'
 
+const WilayahRoute = WilayahRouteImport.update({
+  id: '/wilayah',
+  path: '/wilayah',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatistikRoute = StatistikRouteImport.update({
+  id: '/statistik',
+  path: '/statistik',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SinkronisasiRoute = SinkronisasiRouteImport.update({
+  id: '/sinkronisasi',
+  path: '/sinkronisasi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PenggunaRoute = PenggunaRouteImport.update({
+  id: '/pengguna',
+  path: '/pengguna',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanRoute = PengaturanRouteImport.update({
+  id: '/pengaturan',
+  path: '/pengaturan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KegiatanRoute = KegiatanRouteImport.update({
+  id: '/kegiatan',
+  path: '/kegiatan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DokumentasiRoute = DokumentasiRouteImport.update({
+  id: '/dokumentasi',
+  path: '/dokumentasi',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DetailKegiatanIdRoute = DetailKegiatanIdRouteImport.update({
+  id: '/detail-kegiatan/$id',
+  path: '/detail-kegiatan/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dokumentasi': typeof DokumentasiRoute
+  '/kegiatan': typeof KegiatanRoute
+  '/login': typeof LoginRoute
+  '/pengaturan': typeof PengaturanRoute
+  '/pengguna': typeof PenggunaRoute
+  '/sinkronisasi': typeof SinkronisasiRoute
+  '/statistik': typeof StatistikRoute
+  '/wilayah': typeof WilayahRoute
+  '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dokumentasi': typeof DokumentasiRoute
+  '/kegiatan': typeof KegiatanRoute
+  '/login': typeof LoginRoute
+  '/pengaturan': typeof PengaturanRoute
+  '/pengguna': typeof PenggunaRoute
+  '/sinkronisasi': typeof SinkronisasiRoute
+  '/statistik': typeof StatistikRoute
+  '/wilayah': typeof WilayahRoute
+  '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dokumentasi': typeof DokumentasiRoute
+  '/kegiatan': typeof KegiatanRoute
+  '/login': typeof LoginRoute
+  '/pengaturan': typeof PengaturanRoute
+  '/pengguna': typeof PenggunaRoute
+  '/sinkronisasi': typeof SinkronisasiRoute
+  '/statistik': typeof StatistikRoute
+  '/wilayah': typeof WilayahRoute
+  '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/dokumentasi'
+    | '/kegiatan'
+    | '/login'
+    | '/pengaturan'
+    | '/pengguna'
+    | '/sinkronisasi'
+    | '/statistik'
+    | '/wilayah'
+    | '/detail-kegiatan/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/dokumentasi'
+    | '/kegiatan'
+    | '/login'
+    | '/pengaturan'
+    | '/pengguna'
+    | '/sinkronisasi'
+    | '/statistik'
+    | '/wilayah'
+    | '/detail-kegiatan/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/dokumentasi'
+    | '/kegiatan'
+    | '/login'
+    | '/pengaturan'
+    | '/pengguna'
+    | '/sinkronisasi'
+    | '/statistik'
+    | '/wilayah'
+    | '/detail-kegiatan/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DokumentasiRoute: typeof DokumentasiRoute
+  KegiatanRoute: typeof KegiatanRoute
+  LoginRoute: typeof LoginRoute
+  PengaturanRoute: typeof PengaturanRoute
+  PenggunaRoute: typeof PenggunaRoute
+  SinkronisasiRoute: typeof SinkronisasiRoute
+  StatistikRoute: typeof StatistikRoute
+  WilayahRoute: typeof WilayahRoute
+  DetailKegiatanIdRoute: typeof DetailKegiatanIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/wilayah': {
+      id: '/wilayah'
+      path: '/wilayah'
+      fullPath: '/wilayah'
+      preLoaderRoute: typeof WilayahRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/statistik': {
+      id: '/statistik'
+      path: '/statistik'
+      fullPath: '/statistik'
+      preLoaderRoute: typeof StatistikRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sinkronisasi': {
+      id: '/sinkronisasi'
+      path: '/sinkronisasi'
+      fullPath: '/sinkronisasi'
+      preLoaderRoute: typeof SinkronisasiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengguna': {
+      id: '/pengguna'
+      path: '/pengguna'
+      fullPath: '/pengguna'
+      preLoaderRoute: typeof PenggunaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan': {
+      id: '/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/pengaturan'
+      preLoaderRoute: typeof PengaturanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kegiatan': {
+      id: '/kegiatan'
+      path: '/kegiatan'
+      fullPath: '/kegiatan'
+      preLoaderRoute: typeof KegiatanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dokumentasi': {
+      id: '/dokumentasi'
+      path: '/dokumentasi'
+      fullPath: '/dokumentasi'
+      preLoaderRoute: typeof DokumentasiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,22 +225,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/detail-kegiatan/$id': {
+      id: '/detail-kegiatan/$id'
+      path: '/detail-kegiatan/$id'
+      fullPath: '/detail-kegiatan/$id'
+      preLoaderRoute: typeof DetailKegiatanIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DokumentasiRoute: DokumentasiRoute,
+  KegiatanRoute: KegiatanRoute,
+  LoginRoute: LoginRoute,
+  PengaturanRoute: PengaturanRoute,
+  PenggunaRoute: PenggunaRoute,
+  SinkronisasiRoute: SinkronisasiRoute,
+  StatistikRoute: StatistikRoute,
+  WilayahRoute: WilayahRoute,
+  DetailKegiatanIdRoute: DetailKegiatanIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
