@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Inbox } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusKegiatanChart, TargetRealisasiChart } from "@/components/dashboard/Charts";
 import { getDashboardData } from "@/lib/dashboard.functions";
@@ -67,7 +67,7 @@ function StatistikPage() {
         <h2 className="text-base font-semibold">Progres per Kegiatan</h2>
         <p className="text-xs text-muted-foreground">Persentase capaian masing-masing kegiatan</p>
         {progress.length === 0 ? (
-          <EmptyState title="Belum ada data" description="Jalankan sinkronisasi terlebih dahulu." />
+          <EmptyState icon={Inbox} title="Belum ada data" description="Jalankan sinkronisasi terlebih dahulu." />
         ) : (
           <div className="mt-4 space-y-4">
             {progress.map((k) => (
