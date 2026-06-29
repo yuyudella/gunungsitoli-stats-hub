@@ -29,6 +29,9 @@ function KegiatanPage() {
   const [tahun, setTahun] = useState<string>("");
   const [status, setStatus] = useState<string>("");
   const [pj, setPj] = useState<string>("");
+  const [levelWilayah, setLevelWilayah] = useState<string>("");
+  const [wilayah, setWilayah] = useState<string>("");
+  const [petugas, setPetugas] = useState<string>("");
   const [sort, setSort] = useState<SortKey>("terbaru");
 
   const { data, isLoading } = useQuery({
@@ -39,6 +42,8 @@ function KegiatanPage() {
   const filtered = useMemo(() => {
     const list = data?.kegiatan ?? [];
     const needle = q.trim().toLowerCase();
+    const wn = wilayah.trim().toLowerCase();
+    const pn = petugas.trim().toLowerCase();
     const out = list.filter((k) => {
       if (needle) {
         const hay = `${k.nama} ${k.penanggung_jawab} ${k.status} ${k.tahun ?? ""}`.toLowerCase();
@@ -47,6 +52,9 @@ function KegiatanPage() {
       if (tahun && String(k.tahun ?? "") !== tahun) return false;
       if (status && k.status !== status) return false;
       if (pj && k.penanggung_jawab !== pj) return false;
+      if (levelWilayah && k.level_wilayah !== levelWilayah) return false;
+      if (wn && !k.wilayah_names.some((n) => n.toLowerCase().includes(wn))) return false;
+      if (pn && !k.petugas_names.some((n) => n.toLowerCase().includes(pn))) return false;
       return true;
     });
     out.sort((a, b) => {
@@ -62,12 +70,12 @@ function KegiatanPage() {
       return bu - au;
     });
     return out;
-  }, [data, q, tahun, status, pj, sort]);
+  }, [data, q, tahun, status, pj, levelWilayah, wilayah, petugas, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const current = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const facets = data?.facets ?? { tahun: [], status: [], penanggungJawab: [] };
+  const facets = data?.facets ?? { tahun: [], status: [], penanggungJawab: [], levelWilayah: [], wilayah: [], petugas: [] };
 
   return (
     <div className="animate-fade-up">
@@ -98,6 +106,9 @@ function KegiatanPage() {
         <FilterSelect value={tahun} onChange={(v) => { setTahun(v); setPage(1); }} label="Tahun" options={facets.tahun.map((t) => String(t))} />
         <FilterSelect value={status} onChange={(v) => { setStatus(v); setPage(1); }} label="Status" options={facets.status} />
         <FilterSelect value={pj} onChange={(v) => { setPj(v); setPage(1); }} label="Penanggung Jawab" options={facets.penanggungJawab} />
+        <FilterSelect value={levelWilayah} onChange={(v) => { setLevelWilayah(v); setPage(1); }} label="Level Wilayah" options={facets.levelWilayah} />
+        <AutocompleteInput value={wilayah} onChange={(v) => { setWilayah(v); setPage(1); }} placeholder="Cari wilayah…" options={facets.wilayah} listId="wilayah-list" />
+        <AutocompleteInput value={petugas} onChange={(v) => { setPetugas(v); setPage(1); }} placeholder="Cari petugas…" options={facets.petugas} listId="petugas-list" />
         <div className="ml-auto flex items-center gap-2 text-xs">
           <span className="text-muted-foreground">Urutkan</span>
           <select
@@ -144,5 +155,24 @@ function FilterSelect({ label, value, onChange, options }: {
       <option value="">{label}: Semua</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
+  );
+}
+
+function AutocompleteInput({ value, onChange, placeholder, options, listId }: {
+  value: string; onChange: (v: string) => void; placeholder: string; options: string[]; listId: string;
+}) {
+  return (
+    <>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        list={listId}
+        className="h-8 w-44 rounded-lg border border-input bg-background px-2 text-xs outline-none focus:border-ring"
+      />
+      <datalist id={listId}>
+        {options.map((o) => <option key={o} value={o} />)}
+      </datalist>
+    </>
   );
 }
