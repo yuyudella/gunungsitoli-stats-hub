@@ -14,7 +14,255 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      kegiatan: {
+        Row: {
+          deadline: string | null
+          keterangan: string | null
+          last_update: string | null
+          nama: string | null
+          penanggung_jawab: string | null
+          spreadsheet_id: string
+          status: string | null
+          tahun: number | null
+          tanggal_mulai: string | null
+          target: number | null
+          updated_at: string
+        }
+        Insert: {
+          deadline?: string | null
+          keterangan?: string | null
+          last_update?: string | null
+          nama?: string | null
+          penanggung_jawab?: string | null
+          spreadsheet_id: string
+          status?: string | null
+          tahun?: number | null
+          tanggal_mulai?: string | null
+          target?: number | null
+          updated_at?: string
+        }
+        Update: {
+          deadline?: string | null
+          keterangan?: string | null
+          last_update?: string | null
+          nama?: string | null
+          penanggung_jawab?: string | null
+          spreadsheet_id?: string
+          status?: string | null
+          tahun?: number | null
+          tanggal_mulai?: string | null
+          target?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kegiatan_spreadsheet_id_fkey"
+            columns: ["spreadsheet_id"]
+            isOneToOne: true
+            referencedRelation: "spreadsheets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      progress_petugas: {
+        Row: {
+          id: number
+          keterangan: string | null
+          nama_petugas: string | null
+          no_hp: string | null
+          persentase: number | null
+          realisasi: number | null
+          spreadsheet_id: string
+          status: string | null
+          tanggal_update: string | null
+          target: number | null
+          wilayah_tugas: string | null
+        }
+        Insert: {
+          id?: number
+          keterangan?: string | null
+          nama_petugas?: string | null
+          no_hp?: string | null
+          persentase?: number | null
+          realisasi?: number | null
+          spreadsheet_id: string
+          status?: string | null
+          tanggal_update?: string | null
+          target?: number | null
+          wilayah_tugas?: string | null
+        }
+        Update: {
+          id?: number
+          keterangan?: string | null
+          nama_petugas?: string | null
+          no_hp?: string | null
+          persentase?: number | null
+          realisasi?: number | null
+          spreadsheet_id?: string
+          status?: string | null
+          tanggal_update?: string | null
+          target?: number | null
+          wilayah_tugas?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progress_petugas_spreadsheet_id_fkey"
+            columns: ["spreadsheet_id"]
+            isOneToOne: false
+            referencedRelation: "spreadsheets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      progress_wilayah: {
+        Row: {
+          id: number
+          keterangan: string | null
+          last_update: string | null
+          nama_wilayah: string | null
+          persentase: number | null
+          realisasi: number | null
+          spreadsheet_id: string
+          status: string | null
+          target: number | null
+        }
+        Insert: {
+          id?: number
+          keterangan?: string | null
+          last_update?: string | null
+          nama_wilayah?: string | null
+          persentase?: number | null
+          realisasi?: number | null
+          spreadsheet_id: string
+          status?: string | null
+          target?: number | null
+        }
+        Update: {
+          id?: number
+          keterangan?: string | null
+          last_update?: string | null
+          nama_wilayah?: string | null
+          persentase?: number | null
+          realisasi?: number | null
+          spreadsheet_id?: string
+          status?: string | null
+          target?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progress_wilayah_spreadsheet_id_fkey"
+            columns: ["spreadsheet_id"]
+            isOneToOne: false
+            referencedRelation: "spreadsheets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spreadsheets: {
+        Row: {
+          created_at: string
+          created_time: string | null
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          modified_time: string | null
+          name: string
+          parents: Json | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_time?: string | null
+          id: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          modified_time?: string | null
+          name: string
+          parents?: Json | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_time?: string | null
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          modified_time?: string | null
+          name?: string
+          parents?: Json | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      sync_logs: {
+        Row: {
+          durasi_ms: number | null
+          id: number
+          jumlah_data: number | null
+          jumlah_sheet: number | null
+          pesan_error: string | null
+          run_id: string
+          spreadsheet_id: string | null
+          spreadsheet_name: string | null
+          status: string
+          waktu: string
+        }
+        Insert: {
+          durasi_ms?: number | null
+          id?: number
+          jumlah_data?: number | null
+          jumlah_sheet?: number | null
+          pesan_error?: string | null
+          run_id: string
+          spreadsheet_id?: string | null
+          spreadsheet_name?: string | null
+          status: string
+          waktu?: string
+        }
+        Update: {
+          durasi_ms?: number | null
+          id?: number
+          jumlah_data?: number | null
+          jumlah_sheet?: number | null
+          pesan_error?: string | null
+          run_id?: string
+          spreadsheet_id?: string | null
+          spreadsheet_name?: string | null
+          status?: string
+          waktu?: string
+        }
+        Relationships: []
+      }
+      sync_state: {
+        Row: {
+          auto_interval_minutes: number
+          id: number
+          last_run_at: string | null
+          last_run_id: string | null
+          last_run_status: string | null
+          updated_at: string
+        }
+        Insert: {
+          auto_interval_minutes?: number
+          id?: number
+          last_run_at?: string | null
+          last_run_id?: string | null
+          last_run_status?: string | null
+          updated_at?: string
+        }
+        Update: {
+          auto_interval_minutes?: number
+          id?: number
+          last_run_at?: string | null
+          last_run_id?: string | null
+          last_run_status?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
