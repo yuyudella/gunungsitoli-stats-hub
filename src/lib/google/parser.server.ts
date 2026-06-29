@@ -73,6 +73,7 @@ export interface ParsedKegiatan {
   deadline: string | null;
   penanggung_jawab: string | null;
   status: string | null;
+  level_wilayah: string | null;
   target: number | null;
   last_update: string | null;
   keterangan: string | null;
@@ -94,7 +95,7 @@ const K_ALIASES = {
 export function parseInformasiKegiatan(grid: SheetGrid): ParsedKegiatan {
   const empty: ParsedKegiatan = {
     nama: null, tahun: null, tanggal_mulai: null, deadline: null,
-    penanggung_jawab: null, status: null, target: null, last_update: null, keterangan: null,
+    penanggung_jawab: null, status: null, level_wilayah: null, target: null, last_update: null, keterangan: null,
   };
   if (!grid || grid.length === 0) return empty;
 
@@ -143,6 +144,7 @@ export function parseInformasiKegiatan(grid: SheetGrid): ParsedKegiatan {
     deadline: toDate(get(K_ALIASES.deadline)),
     penanggung_jawab: get(K_ALIASES.penanggung_jawab),
     status: get(K_ALIASES.status),
+    level_wilayah: get(K_ALIASES.level_wilayah),
     target: toNumber(get(K_ALIASES.target)),
     last_update: toDate(get(K_ALIASES.last_update)),
     keterangan: get(K_ALIASES.keterangan),
