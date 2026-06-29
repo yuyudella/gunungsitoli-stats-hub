@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { getSession, login as loginFn, logout as logoutFn, type SessionUser } from "./auth.functions";
-import { clearSimobpsSessionToken, setSimobpsSessionToken } from "./simobps-session-token";
 
 interface AuthContextValue {
   user: SessionUser | null;
@@ -33,15 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (username: string, password: string) => {
     const result = await loginFn({ data: { username, password } });
-    setSimobpsSessionToken(result.sessionToken);
-    const user = { username: result.username, nama_lengkap: result.nama_lengkap, role: result.role };
-    setUser(user);
-    return user;
+    setUser(result);
+    return result;
   }, []);
 
   const logout = useCallback(async () => {
     await logoutFn();
-    clearSimobpsSessionToken();
     setUser(null);
   }, []);
 
