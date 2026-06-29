@@ -44,3 +44,18 @@ export async function probeSheets(): Promise<{ ok: boolean; error?: string }> {
     return { ok: false, error: (e as Error).message };
   }
 }
+
+export async function getSheetTitles(spreadsheetId: string): Promise<string[]> {
+  const token = await getAccessToken();
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties.title`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Sheets API gagal (${res.status}): ${text}`);
+  }
+  const json = (await res.json()) as { sheets?: Array<{ properties?: { title?: string } }> };
+  return (json.sheets ?? []).map((s) => s.properties?.title ?? "").filter(Boolean);
+}
