@@ -53,7 +53,7 @@ export function KegiatanCard({ k }: { k: DashboardKegiatan }) {
       </div>
       <div className="mt-4 flex justify-end">
         <Link
-          to="/detail-kegiatan/$id"
+          to="/kegiatan/$id"
           params={{ id: k.id }}
           className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
         >
