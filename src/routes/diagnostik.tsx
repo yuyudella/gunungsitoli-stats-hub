@@ -215,125 +215,92 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-function LiveSection() {
-  const { data, isFetching, refetch, error } = useQuery({
-    queryKey: ["diagnostics-live"],
-    queryFn: () => getLiveDiagnostics(),
-    refetchOnWindowFocus: false,
+const STEP_PLAN: Array<{ key: string; label: string }> = [
+  { key: "env.project", label: "Membaca GOOGLE_PROJECT_ID" },
+  { key: "env.email", label: "Membaca GOOGLE_CLIENT_EMAIL" },
+  { key: "env.key", label: "Membaca GOOGLE_PRIVATE_KEY" },
+  { key: "jwt+token", label: "Membuat JWT & meminta Access Token Google" },
+  { key: "drive.api", label: "Mengakses Google Drive API" },
+  { key: "folder", label: "Membuka folder GOOGLE_DRIVE_FOLDER_ID" },
+  { key: "folder.count", label: "Menghitung jumlah spreadsheet di folder" },
+  { key: "sheet.open", label: "Membaca spreadsheet pertama (Sheets API)" },
+  { key: "tab.INFORMASI_KEGIATAN", label: "Mengecek tab INFORMASI_KEGIATAN" },
+  { key: "tab.PROGRESS_WILAYAH", label: "Mengecek tab PROGRESS_WILAYAH" },
+  { key: "tab.PROGRESS_PETUGAS", label: "Mengecek tab PROGRESS_PETUGAS" },
+];
+
+function ConnectionTester() {
+  const [result, setResult] = useState<ConnectionTestResult | null>(null);
+  const mut = useMutation({
+    mutationFn: () => testGoogleConnection(),
+    onSuccess: (r) => {
+      setResult(r);
+      if (r.stoppedAt) toast.error("Pengujian berhenti pada langkah bermasalah.");
+      else toast.success("Semua langkah berhasil.");
+    },
+    onError: (e: Error) => {
+      setResult({ checkedAt: new Date().toISOString(), stoppedAt: "client", steps: [
+        { key: "client", label: "Memanggil server", ok: false, detail: null, error: e.message, durationMs: 0 },
+      ]});
+      toast.error(e.message);
+    },
   });
+
+  const byKey = new Map((result?.steps ?? []).map((s) => [s.key, s]));
 
   return (
     <section className="rounded-2xl border border-border bg-card shadow-soft overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
-        <div>
-          <h2 className="text-base font-semibold">Pengecekan Langsung (Live)</h2>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold">Test Google Connection</h2>
           <p className="text-xs text-muted-foreground">
-            Membaca langsung dari Google Drive & Sheets API tanpa cache database.
-            {data?.checkedAt && ` Diperiksa: ${new Date(data.checkedAt).toLocaleString("id-ID")}`}
+            Pengecekan koneksi langkah-per-langkah ke Google API. Tidak menulis apa pun ke database.
+            {result?.checkedAt && ` · Diperiksa: ${new Date(result.checkedAt).toLocaleString("id-ID")}`}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-          {isFetching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-          Periksa Ulang
+        <Button onClick={() => mut.mutate()} disabled={mut.isPending}>
+          {mut.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-2 h-4 w-4" />}
+          {result ? "Uji Ulang" : "Test Google Connection"}
         </Button>
       </div>
 
-      {isFetching && !data ? (
-        <div className="p-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <CardSkeleton /><CardSkeleton /><CardSkeleton />
-        </div>
-      ) : error ? (
-        <div className="p-6 text-sm text-destructive">{(error as Error).message}</div>
-      ) : data ? (
-        <LiveBody data={data} />
-      ) : null}
-    </section>
-  );
-}
+      <ol className="divide-y divide-border">
+        {STEP_PLAN.map((p, idx) => {
+          const s = byKey.get(p.key);
+          const state: "ok" | "fail" | "pending" | "idle" = s
+            ? s.ok ? "ok" : "fail"
+            : mut.isPending ? "pending" : "idle";
+          return (
+            <li key={p.key} className="flex items-start gap-3 px-5 py-3">
+              <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center">
+                {state === "ok" && <CheckCircle2 className="h-5 w-5 text-success" />}
+                {state === "fail" && <XCircle className="h-5 w-5 text-destructive" />}
+                {state === "pending" && <Loader2 className="h-5 w-5 animate-spin text-primary" />}
+                {state === "idle" && <Circle className="h-5 w-5 text-muted-foreground/40" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 text-sm font-medium">
+                  <span className="text-muted-foreground tabular-nums">{String(idx + 1).padStart(2, "0")}.</span>
+                  <span>{p.label}</span>
+                  {s && <span className="text-[11px] text-muted-foreground">({s.durationMs} ms)</span>}
+                </p>
+                {s?.detail && <p className="mt-0.5 text-xs text-muted-foreground break-all">{s.detail}</p>}
+                {s?.error && (
+                  <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded-md border border-destructive/30 bg-destructive/5 p-2 text-[11px] text-destructive">
+{s.error}
+                  </pre>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
 
-function LiveBody({ data }: { data: LiveDiagnosticsData }) {
-  return (
-    <div className="p-5 space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <LiveRow label="Service Account" ok={data.serviceAccount.ok}
-          detail={data.serviceAccount.email ?? data.serviceAccount.error ?? "—"} />
-        <LiveRow label="Project ID" ok={!!data.serviceAccount.projectId}
-          detail={data.serviceAccount.projectId ?? "—"} />
-        <LiveRow label="Access Token" ok={data.accessToken.ok}
-          detail={data.accessToken.ok ? "OK" : data.accessToken.error ?? "—"} />
-        <LiveRow label="Google Drive API" ok={data.driveApi.ok}
-          detail={data.driveApi.ok ? "Terjangkau" : data.driveApi.error ?? "—"} />
-        <LiveRow label="Google Sheets API" ok={data.sheetsApi.ok}
-          detail={data.sheetsApi.ok ? "Terjangkau" : data.sheetsApi.error ?? "—"} />
-        <LiveRow label="Folder Drive" ok={data.folder.ok}
-          detail={data.folder.ok ? `${data.folderId} · ${data.totalSpreadsheets} spreadsheet` : data.folder.error ?? "—"} />
-      </div>
-
-      {data.spreadsheets.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          Tidak ada spreadsheet pada folder.
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 text-left">Nama Spreadsheet</th>
-                <th className="px-4 py-3 text-center">INFORMASI_KEGIATAN</th>
-                <th className="px-4 py-3 text-center">PROGRESS_WILAYAH</th>
-                <th className="px-4 py-3 text-center">PROGRESS_PETUGAS</th>
-                <th className="px-4 py-3 text-left">Catatan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.spreadsheets.map((s) => (
-                <tr key={s.id} className="border-t border-border align-top">
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-foreground">{s.name}</div>
-                    <div className="text-[11px] text-muted-foreground break-all">{s.id}</div>
-                  </td>
-                  <td className="px-4 py-3 text-center"><TabBadge ok={s.tabs.INFORMASI_KEGIATAN} /></td>
-                  <td className="px-4 py-3 text-center"><TabBadge ok={s.tabs.PROGRESS_WILAYAH} /></td>
-                  <td className="px-4 py-3 text-center"><TabBadge ok={s.tabs.PROGRESS_PETUGAS} /></td>
-                  <td className="px-4 py-3 text-xs">
-                    {s.error ? (
-                      <span className="text-destructive break-all">{s.error}</span>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        Tabs: {s.allTabs.join(", ") || "—"}
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {result?.stoppedAt && (
+        <div className="border-t border-border bg-destructive/5 px-5 py-3 text-xs text-destructive">
+          Pengujian dihentikan pada langkah <strong>{result.stoppedAt}</strong>. Perbaiki konfigurasi lalu klik Uji Ulang.
         </div>
       )}
-    </div>
-  );
-}
-
-function LiveRow({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-border bg-background/40 p-3">
-      {ok ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" /> : <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />}
-      <div className="min-w-0">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
-        <p className={cn("mt-0.5 text-sm break-all", ok ? "text-foreground" : "text-destructive")}>{detail}</p>
-      </div>
-    </div>
-  );
-}
-
-function TabBadge({ ok }: { ok: boolean }) {
-  return ok ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">
-      <CheckCircle2 className="h-3 w-3" /> Ada
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[11px] font-semibold text-destructive">
-      <XCircle className="h-3 w-3" /> Tidak
-    </span>
+    </section>
   );
 }
