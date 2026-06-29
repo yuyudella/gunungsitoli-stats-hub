@@ -32,7 +32,7 @@ const loginSchema = z.object({
 
 export const login = createServerFn({ method: "POST" })
   .inputValidator((data) => loginSchema.parse(data))
-  .handler(async ({ data }): Promise<SessionUser & { sessionToken: string }> => {
+  .handler(async ({ data }): Promise<SessionUser> => {
     const entry = DEMO_USERS[data.username.toLowerCase()];
     if (!entry || entry.password !== data.password) {
       throw new Error("Username atau password salah");
@@ -40,7 +40,7 @@ export const login = createServerFn({ method: "POST" })
     const { createSessionToken, setSessionCookie } = await import("./session.server");
     const sessionToken = createSessionToken(entry.user);
     setSessionCookie(sessionToken);
-    return { ...entry.user, sessionToken };
+    return entry.user;
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {

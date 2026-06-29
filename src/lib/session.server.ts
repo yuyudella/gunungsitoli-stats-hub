@@ -95,7 +95,12 @@ export function clearSessionCookie(): void {
 
 export function getRequestSession(): SimobpsSessionUser | null {
   const cookieToken = getCookie(COOKIE_NAME);
-  const headerToken = getRequestHeader("x-simobps-session")?.replace(/^Bearer\s+/i, "");
-  const token = cookieToken || headerToken;
+  const rawCookieHeader = getRequestHeader("cookie") ?? "";
+  const headerCookieToken = rawCookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${COOKIE_NAME}=`))
+    ?.slice(COOKIE_NAME.length + 1);
+  const token = cookieToken || headerCookieToken;
   return token ? verifySessionToken(token) : null;
 }

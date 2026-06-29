@@ -1,10 +1,11 @@
 import { createMiddleware } from "@tanstack/react-start";
+import type { CustomFetch } from "@tanstack/react-start";
 
-const STORAGE_KEY = "simobps_session_token";
-
-export const attachSimobpsSession = createMiddleware({ type: "function" }).client(async ({ next }) => {
-  const token = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
+export const includeSimobpsCredentials = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const customFetch: CustomFetch = (url, init) => {
+    return fetch(url, { ...init, credentials: "include" });
+  };
   return next({
-    headers: token ? { "x-simobps-session": token } : {},
+    fetch: customFetch,
   });
 });
