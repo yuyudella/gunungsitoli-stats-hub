@@ -23,7 +23,7 @@ export const Route = createFileRoute("/sinkronisasi")({
 
 function SinkronisasiPage() {
   return (
-    <AuthGate>
+    <AuthGate adminOnly>
       <SinkronisasiInner />
     </AuthGate>
   );
