@@ -211,6 +211,8 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
         last_update: keg.last_update,
         tahun: keg.tahun,
         level_wilayah: (keg as { level_wilayah?: string | null }).level_wilayah?.trim() || "Wilayah",
+        wilayah_names: (wilayah ?? []).map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean),
+        petugas_names: Array.from(new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))),
       };
     }
     return {
