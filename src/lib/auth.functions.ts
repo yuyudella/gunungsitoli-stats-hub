@@ -9,6 +9,10 @@ export interface SessionUser {
   role: Role;
 }
 
+export interface LoginResult extends SessionUser {
+  sessionToken: string;
+}
+
 const DEMO_USERS: Record<string, { password: string; user: SessionUser }> = {
   admin: {
     password: "admin123",
@@ -32,7 +36,7 @@ const loginSchema = z.object({
 
 export const login = createServerFn({ method: "POST" })
   .inputValidator((data) => loginSchema.parse(data))
-  .handler(async ({ data }): Promise<SessionUser> => {
+  .handler(async ({ data }): Promise<LoginResult> => {
     const entry = DEMO_USERS[data.username.toLowerCase()];
     if (!entry || entry.password !== data.password) {
       throw new Error("Username atau password salah");
@@ -40,7 +44,7 @@ export const login = createServerFn({ method: "POST" })
     const { createSessionToken, setSessionCookie } = await import("./session.server");
     const sessionToken = createSessionToken(entry.user);
     setSessionCookie(sessionToken);
-    return entry.user;
+    return { ...entry.user, sessionToken };
   });
 
 export const logout = createServerFn({ method: "POST" }).handler(async () => {
