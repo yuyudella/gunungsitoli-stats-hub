@@ -4,15 +4,19 @@ export interface DashboardKegiatan {
   id: string;
   nama: string;
   status: string;
+  status_raw: string | null;
   target: number;
   realisasi: number;
   persentase: number;
+  has_target: boolean;
+  tanggal_mulai: string | null;
   deadline: string | null;
   penanggung_jawab: string;
   jumlah_wilayah: number;
   jumlah_petugas: number;
   last_update: string | null;
   tahun: number | null;
+  level_wilayah: string;
 }
 
 export interface DashboardData {
@@ -30,14 +34,36 @@ export interface DashboardData {
     tahun: number[];
     status: string[];
     penanggungJawab: string[];
+    levelWilayah: string[];
+    wilayah: string[];
+    petugas: string[];
   };
 }
 
-function statusBucket(s: string | null | undefined): "berjalan" | "selesai" | "terlambat" | "lain" {
-  const n = (s ?? "").toLowerCase();
-  if (n.includes("selesai")) return "selesai";
-  if (n.includes("terlambat")) return "terlambat";
-  if (n.includes("jalan") || n.includes("proses") || n.includes("aktif")) return "berjalan";
+/** Auto status — dihitung dari data, bukan dari input spreadsheet */
+export function computeKegiatanStatus(args: {
+  target: number;
+  realisasi: number;
+  tanggal_mulai: string | null;
+  deadline: string | null;
+}): "Perencanaan" | "Berjalan" | "Monitoring" | "Terlambat" | "Selesai" {
+  const { target, realisasi, tanggal_mulai, deadline } = args;
+  const now = Date.now();
+  const mulai = tanggal_mulai ? new Date(tanggal_mulai).getTime() : null;
+  const akhir = deadline ? new Date(deadline).getTime() : null;
+  if (target > 0 && realisasi >= target) return "Selesai";
+  if (akhir != null && akhir < now && (target === 0 || realisasi < target)) return "Terlambat";
+  if (mulai != null && mulai > now) return "Perencanaan";
+  if (realisasi > 0) return "Berjalan";
+  if (mulai != null && mulai <= now) return "Monitoring";
+  return "Perencanaan";
+}
+
+function statusBucket(s: string): "berjalan" | "selesai" | "terlambat" | "lain" {
+  const n = s.toLowerCase();
+  if (n === "selesai") return "selesai";
+  if (n === "terlambat") return "terlambat";
+  if (n === "berjalan" || n === "monitoring") return "berjalan";
   return "lain";
 }
 
@@ -73,19 +99,27 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
       const target = Number(k.target ?? 0);
       const realisasi = w?.totalReal ?? 0;
       const persentase = target > 0 ? Math.min(100, Math.round((realisasi / target) * 100)) : 0;
+      const status = computeKegiatanStatus({
+        target, realisasi,
+        tanggal_mulai: k.tanggal_mulai, deadline: k.deadline,
+      });
       return {
         id: k.spreadsheet_id,
         nama: k.nama ?? ss.name,
-        status: k.status ?? "Belum Diketahui",
+        status,
+        status_raw: k.status ?? null,
         target,
         realisasi,
         persentase,
+        has_target: target > 0,
+        tanggal_mulai: k.tanggal_mulai,
         deadline: k.deadline,
         penanggung_jawab: k.penanggung_jawab ?? "—",
         jumlah_wilayah: w?.count ?? 0,
         jumlah_petugas: pMap.get(k.spreadsheet_id) ?? 0,
         last_update: k.last_update,
         tahun: k.tahun,
+        level_wilayah: (k as { level_wilayah?: string | null }).level_wilayah?.trim() || "Wilayah",
       };
     });
 
@@ -104,6 +138,9 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     tahun: Array.from(new Set(list.map((k) => k.tahun).filter((x): x is number => x != null))).sort((a, b) => b - a),
     status: Array.from(new Set(list.map((k) => k.status).filter(Boolean))).sort(),
     penanggungJawab: Array.from(new Set(list.map((k) => k.penanggung_jawab).filter((x) => x && x !== "—"))).sort(),
+    levelWilayah: Array.from(new Set(list.map((k) => k.level_wilayah).filter(Boolean))).sort(),
+    wilayah: Array.from(new Set((wilayah ?? []).map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean))).sort(),
+    petugas: Array.from(new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))).sort(),
   };
 
   return { kpi, kegiatan: list, facets };
@@ -142,19 +179,27 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
       const target = Number(keg.target ?? 0);
       const realisasi = (wilayah ?? []).reduce((a, w) => a + Number(w.realisasi ?? 0), 0);
       const persentase = target > 0 ? Math.min(100, Math.round((realisasi / target) * 100)) : 0;
+      const status = computeKegiatanStatus({
+        target, realisasi,
+        tanggal_mulai: keg.tanggal_mulai, deadline: keg.deadline,
+      });
       kegiatan = {
         id: ss.id,
         nama: keg.nama ?? ss.name,
-        status: keg.status ?? "Belum Diketahui",
+        status,
+        status_raw: keg.status ?? null,
         target,
         realisasi,
         persentase,
+        has_target: target > 0,
+        tanggal_mulai: keg.tanggal_mulai,
         deadline: keg.deadline,
         penanggung_jawab: keg.penanggung_jawab ?? "—",
         jumlah_wilayah: (wilayah ?? []).length,
         jumlah_petugas: (petugas ?? []).length,
         last_update: keg.last_update,
         tahun: keg.tahun,
+        level_wilayah: (keg as { level_wilayah?: string | null }).level_wilayah?.trim() || "Wilayah",
       };
     }
     return {
