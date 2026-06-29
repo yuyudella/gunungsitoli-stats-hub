@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Activity, CheckCircle2, Loader2, RefreshCw, ServerCog, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { AuthGate } from "@/components/common/AuthGate";
@@ -31,17 +30,15 @@ function DiagnostikPage() {
 
 function DiagnostikInner() {
   const qc = useQueryClient();
-  const fetchDiag = useServerFn(getDiagnostics);
-  const triggerSync = useServerFn(runSync);
   const [autoBusy, setAutoBusy] = useState(false);
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["diagnostics"],
-    queryFn: () => fetchDiag(),
+    queryFn: () => getDiagnostics(),
   });
 
   const mut = useMutation({
-    mutationFn: () => triggerSync(),
+    mutationFn: () => runSync(),
     onMutate: () => setAutoBusy(true),
     onSettled: () => setAutoBusy(false),
     onSuccess: (s) => {
