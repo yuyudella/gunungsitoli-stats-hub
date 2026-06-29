@@ -17,6 +17,8 @@ export interface DashboardKegiatan {
   last_update: string | null;
   tahun: number | null;
   level_wilayah: string;
+  wilayah_names: string[];
+  petugas_names: string[];
 }
 
 export interface DashboardData {
@@ -79,16 +81,22 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
   ]);
 
   const sMap = new Map((spreadsheets ?? []).map((s) => [s.id, s]));
-  const wMap = new Map<string, { count: number; totalReal: number }>();
+  const wMap = new Map<string, { count: number; totalReal: number; names: string[] }>();
   for (const w of wilayah ?? []) {
-    const cur = wMap.get(w.spreadsheet_id) ?? { count: 0, totalReal: 0 };
+    const cur = wMap.get(w.spreadsheet_id) ?? { count: 0, totalReal: 0, names: [] };
     cur.count++;
     cur.totalReal += Number(w.realisasi ?? 0);
+    const nm = (w.nama_wilayah ?? "").trim();
+    if (nm) cur.names.push(nm);
     wMap.set(w.spreadsheet_id, cur);
   }
-  const pMap = new Map<string, number>();
+  const pMap = new Map<string, { count: number; names: Set<string> }>();
   for (const p of petugas ?? []) {
-    pMap.set(p.spreadsheet_id, (pMap.get(p.spreadsheet_id) ?? 0) + 1);
+    const cur = pMap.get(p.spreadsheet_id) ?? { count: 0, names: new Set<string>() };
+    const nm = (p.nama_petugas ?? "").trim();
+    if (nm) cur.names.add(nm);
+    cur.count++;
+    pMap.set(p.spreadsheet_id, cur);
   }
 
   const list: DashboardKegiatan[] = (kegiatan ?? [])
@@ -96,6 +104,7 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     .map((k) => {
       const ss = sMap.get(k.spreadsheet_id)!;
       const w = wMap.get(k.spreadsheet_id);
+      const p = pMap.get(k.spreadsheet_id);
       const target = Number(k.target ?? 0);
       const realisasi = w?.totalReal ?? 0;
       const persentase = target > 0 ? Math.min(100, Math.round((realisasi / target) * 100)) : 0;
@@ -116,10 +125,12 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
         deadline: k.deadline,
         penanggung_jawab: k.penanggung_jawab ?? "—",
         jumlah_wilayah: w?.count ?? 0,
-        jumlah_petugas: pMap.get(k.spreadsheet_id) ?? 0,
+        jumlah_petugas: p?.names.size ?? 0,
         last_update: k.last_update,
         tahun: k.tahun,
         level_wilayah: (k as { level_wilayah?: string | null }).level_wilayah?.trim() || "Wilayah",
+        wilayah_names: w?.names ?? [],
+        petugas_names: Array.from(p?.names ?? []),
       };
     });
 
