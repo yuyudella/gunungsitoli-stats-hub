@@ -107,6 +107,169 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
 
 const REQUIRED_TABS = ["INFORMASI_KEGIATAN", "PROGRESS_WILAYAH", "PROGRESS_PETUGAS"] as const;
 
+export interface ConnectionStep {
+  key: string;
+  label: string;
+  ok: boolean;
+  detail: string | null;
+  error: string | null;
+  durationMs: number;
+}
+
+export interface ConnectionTestResult {
+  checkedAt: string;
+  steps: ConnectionStep[];
+  stoppedAt: string | null;
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("Request timeout saat menghubungi Google API.")), ms);
+    p.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
+}
+
+export const testGoogleConnection = createServerFn({ method: "POST" }).handler(
+  async (): Promise<ConnectionTestResult> => {
+    const { requireAdmin } = await import("./admin.server");
+    requireAdmin();
+    const { getAccessToken } = await import("./google/jwt.server");
+    const { getSheetTitles } = await import("./google/sheets.server");
+
+    const steps: ConnectionStep[] = [];
+    let stoppedAt: string | null = null;
+
+    async function run(key: string, label: string, fn: () => Promise<string>) {
+      if (stoppedAt) return;
+      const t0 = Date.now();
+      try {
+        const detail = await withTimeout(fn(), 15000);
+        steps.push({ key, label, ok: true, detail, error: null, durationMs: Date.now() - t0 });
+      } catch (e) {
+        const msg = (e as Error).message || String(e);
+        steps.push({ key, label, ok: false, detail: null, error: msg, durationMs: Date.now() - t0 });
+        stoppedAt = key;
+      }
+    }
+
+    const projectId = process.env.GOOGLE_PROJECT_ID ?? "";
+    const clientEmail = process.env.GOOGLE_CLIENT_EMAIL ?? "";
+    const privateKey = process.env.GOOGLE_PRIVATE_KEY ?? "";
+    const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? "";
+
+    await run("env.project", "Membaca GOOGLE_PROJECT_ID", async () => {
+      if (!projectId) throw new Error("GOOGLE_PROJECT_ID kosong / belum diset.");
+      return projectId;
+    });
+    await run("env.email", "Membaca GOOGLE_CLIENT_EMAIL", async () => {
+      if (!clientEmail) throw new Error("GOOGLE_CLIENT_EMAIL kosong / belum diset.");
+      return clientEmail;
+    });
+    await run("env.key", "Membaca GOOGLE_PRIVATE_KEY", async () => {
+      if (!privateKey) throw new Error("GOOGLE_PRIVATE_KEY kosong / belum diset.");
+      const looksPem = privateKey.includes("BEGIN PRIVATE KEY") || privateKey.includes("BEGIN RSA PRIVATE KEY");
+      if (!looksPem) throw new Error("Invalid private key: format PEM tidak terdeteksi (BEGIN PRIVATE KEY).");
+      return `Panjang ${privateKey.length} karakter, format PEM terdeteksi.`;
+    });
+
+    let token = "";
+    await run("jwt+token", "Membuat JWT & meminta Access Token Google", async () => {
+      try {
+        token = await getAccessToken();
+      } catch (e) {
+        const msg = (e as Error).message;
+        if (/invalid_grant/i.test(msg)) throw new Error(`invalid_grant — ${msg}`);
+        if (/signature/i.test(msg)) throw new Error(`JWT Signature Error — ${msg}`);
+        if (/private key|pkcs8|decode/i.test(msg)) throw new Error(`Invalid private key — ${msg}`);
+        throw e;
+      }
+      return `Access token diperoleh (${token.length} karakter).`;
+    });
+
+    await run("drive.api", "Mengakses Google Drive API", async () => {
+      const res = await fetch(
+        "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)",
+        { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) },
+      );
+      const text = await res.text();
+      if (!res.ok) {
+        if (res.status === 403 && /SERVICE_DISABLED|accessNotConfigured|has not been used/i.test(text)) {
+          throw new Error(`Drive API not enabled. ${text}`);
+        }
+        if (/PERMISSION_DENIED/i.test(text)) throw new Error(`PERMISSION_DENIED — ${text}`);
+        throw new Error(`Drive API gagal (${res.status}): ${text}`);
+      }
+      return "Drive API merespon OK.";
+    });
+
+    let firstFileId = "";
+    let firstFileName = "";
+    await run("folder", "Membuka folder GOOGLE_DRIVE_FOLDER_ID", async () => {
+      if (!folderId) throw new Error("GOOGLE_DRIVE_FOLDER_ID kosong / belum diset.");
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${folderId}?fields=id,name,mimeType&supportsAllDrives=true`,
+        { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) },
+      );
+      const text = await res.text();
+      if (res.status === 404) throw new Error(`Folder not found: ${folderId}`);
+      if (!res.ok) throw new Error(`Folder error (${res.status}): ${text}`);
+      const j = JSON.parse(text) as { name?: string; mimeType?: string };
+      if (j.mimeType && j.mimeType !== "application/vnd.google-apps.folder") {
+        throw new Error(`ID bukan folder (mimeType: ${j.mimeType}).`);
+      }
+      return `Folder ditemukan: ${j.name ?? folderId}`;
+    });
+
+    await run("folder.count", "Menghitung jumlah spreadsheet di folder", async () => {
+      const q = `'${folderId}' in parents and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`;
+      const params = new URLSearchParams({
+        q, fields: "files(id,name)", pageSize: "100",
+        supportsAllDrives: "true", includeItemsFromAllDrives: "true",
+      });
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, {
+        headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000),
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(`Drive list gagal (${res.status}): ${text}`);
+      const j = JSON.parse(text) as { files?: Array<{ id: string; name: string }> };
+      const files = j.files ?? [];
+      if (files.length > 0) {
+        firstFileId = files[0].id;
+        firstFileName = files[0].name;
+      }
+      return `${files.length} spreadsheet ditemukan.`;
+    });
+
+    let titles: string[] = [];
+    await run("sheet.open", "Membaca spreadsheet pertama (Sheets API)", async () => {
+      if (!firstFileId) throw new Error("Tidak ada spreadsheet untuk dibaca.");
+      try {
+        titles = await getSheetTitles(firstFileId);
+      } catch (e) {
+        const msg = (e as Error).message;
+        if (/SERVICE_DISABLED|accessNotConfigured|has not been used/i.test(msg)) {
+          throw new Error(`Sheets API not enabled. ${msg}`);
+        }
+        if (/PERMISSION_DENIED/i.test(msg)) throw new Error(`PERMISSION_DENIED — ${msg}`);
+        if (/404|not found/i.test(msg)) throw new Error(`File not found: ${firstFileId}`);
+        throw e;
+      }
+      return `"${firstFileName}" — ${titles.length} tab.`;
+    });
+
+    for (const tab of REQUIRED_TABS) {
+      await run(`tab.${tab}`, `Mengecek tab ${tab}`, async () => {
+        if (!titles.includes(tab)) {
+          throw new Error(`Tab "${tab}" tidak ditemukan. Tabs tersedia: ${titles.join(", ") || "—"}`);
+        }
+        return "Tab ditemukan.";
+      });
+    }
+
+    return { checkedAt: new Date().toISOString(), steps, stoppedAt };
+  },
+);
+
 export interface LiveSpreadsheetCheck {
   id: string;
   name: string;
