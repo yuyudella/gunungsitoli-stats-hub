@@ -79,14 +79,15 @@ export interface ParsedKegiatan {
 }
 
 const K_ALIASES = {
-  nama: ["nama kegiatan", "kegiatan", "nama survey", "nama survei"],
+  nama: ["nama_kegiatan", "nama kegiatan", "kegiatan", "nama survey", "nama survei"],
   tahun: ["tahun"],
-  tanggal_mulai: ["tanggal mulai", "mulai", "start"],
+  tanggal_mulai: ["tanggal_mulai", "tanggal mulai", "mulai", "start"],
   deadline: ["deadline", "tanggal selesai", "tanggal akhir", "batas waktu"],
-  penanggung_jawab: ["penanggung jawab", "pj", "pic"],
-  status: ["status"],
-  target: ["target", "target sampel", "target responden"],
-  last_update: ["tanggal update", "update terakhir", "last update", "diperbarui"],
+  penanggung_jawab: ["penanggung_jawab", "penanggung jawab", "pj", "pic"],
+  status: ["status", "status_kegiatan", "status kegiatan"],
+  level_wilayah: ["level_wilayah", "level wilayah"],
+  target: ["total_target", "total target", "target kegiatan", "target", "target sampel", "target responden"],
+  last_update: ["last_sync", "last sync", "waktu sinkron", "tanggal update", "update terakhir", "last update", "diperbarui"],
   keterangan: ["keterangan", "catatan", "note"],
 };
 
@@ -148,12 +149,12 @@ export interface ParsedWilayah {
 }
 
 const W_ALIASES = {
-  nama: ["nama wilayah", "wilayah", "kecamatan", "desa"],
+  nama: ["nama_wilayah", "nama wilayah", "wilayah", "kecamatan", "desa"],
   target: ["target", "target sampel"],
   realisasi: ["realisasi", "sampel masuk", "response", "tercapai"],
   persentase: ["persentase", "persen", "progress", "%"],
   status: ["status"],
-  last_update: ["tanggal update", "update terakhir", "last update"],
+  last_update: ["last_update", "tanggal update", "update terakhir", "last update"],
   keterangan: ["keterangan", "catatan"],
 };
 
@@ -194,14 +195,14 @@ export interface ParsedPetugas {
 }
 
 const P_ALIASES = {
-  nama: ["nama petugas", "petugas", "nama"],
-  wilayah: ["wilayah tugas", "wilayah", "kecamatan", "lokasi"],
+  nama: ["nama_petugas", "nama petugas", "petugas", "nama"],
+  wilayah: ["wilayah_tugas", "wilayah tugas", "wilayah", "kecamatan", "lokasi"],
   target: ["target", "target sampel"],
   realisasi: ["realisasi", "sampel masuk", "response"],
   persentase: ["persentase", "persen", "progress", "%"],
   status: ["status"],
-  last_update: ["tanggal update", "update terakhir", "last update"],
-  no_hp: ["no hp", "nomor hp", "telepon", "phone", "hp"],
+  last_update: ["tanggal_update", "tanggal update", "update terakhir", "last update", "last_update"],
+  no_hp: ["nomor_hp", "nomor hp", "no_hp", "no hp", "telepon", "phone", "hp"],
   keterangan: ["keterangan", "catatan"],
 };
 
