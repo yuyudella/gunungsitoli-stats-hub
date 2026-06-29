@@ -62,17 +62,18 @@ function DetailPage() {
               <Info label="Penanggung Jawab" value={k.penanggung_jawab} />
               <Info label="Deadline" value={k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" }) : "—"} />
               <Info label="Update Terakhir" value={k.last_update ? new Date(k.last_update).toLocaleString("id-ID") : "—"} />
-              <Info label="Target" value={k.target.toLocaleString("id-ID")} />
+              <Info label="Target" value={k.has_target ? k.target.toLocaleString("id-ID") : "Belum ada target"} />
               <Info label="Realisasi" value={k.realisasi.toLocaleString("id-ID")} />
-              <Info label="Progress" value={`${k.persentase}%`} />
-              <Info label="Jumlah Wilayah" value={`${k.jumlah_wilayah}`} />
+              <Info label="Progress" value={k.has_target ? `${k.persentase}%` : "Belum ada target"} />
+              <Info label={`Jumlah ${k.level_wilayah}`} value={`${k.jumlah_wilayah} ${k.level_wilayah}`} />
               <Info label="Jumlah Petugas" value={`${k.jumlah_petugas}`} />
+              <Info label="Jenis Wilayah" value={k.level_wilayah} />
             </div>
           </section>
 
           {wilayah.length > 0 && (
             <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-              <h2 className="text-base font-semibold">Progress Wilayah</h2>
+              <h2 className="text-base font-semibold">Progress per {k.level_wilayah}</h2>
               <div className="mt-4 h-72">
                 <TargetRealisasiChart
                   labels={wilayah.map((w) => w.nama_wilayah ?? "—")}
@@ -83,7 +84,7 @@ function DetailPage() {
               <div className="mt-6 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-xs uppercase text-muted-foreground">
-                    <tr><th className="px-3 py-2 text-left">Wilayah</th><th className="px-3 py-2 text-right">Target</th><th className="px-3 py-2 text-right">Realisasi</th><th className="px-3 py-2 text-right">%</th><th className="px-3 py-2 text-left">Status</th></tr>
+                    <tr><th className="px-3 py-2 text-left">{k.level_wilayah}</th><th className="px-3 py-2 text-right">Target</th><th className="px-3 py-2 text-right">Realisasi</th><th className="px-3 py-2 text-right">Progress</th><th className="px-3 py-2 text-left">Status</th></tr>
                   </thead>
                   <tbody>
                     {wilayah.map((w, i) => (
