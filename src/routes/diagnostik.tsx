@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { AuthGate } from "@/components/common/AuthGate";
 import { Button } from "@/components/ui/button";
 import { CardSkeleton } from "@/components/common/Skeletons";
-import { getDiagnostics, runSync, type DiagnosticsData } from "@/lib/sync.functions";
+import { getDiagnostics, getLiveDiagnostics, runSync, type DiagnosticsData, type LiveDiagnosticsData } from "@/lib/sync.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/diagnostik")({
@@ -82,6 +82,8 @@ function DiagnostikInner() {
 function DiagBody({ data }: { data: DiagnosticsData }) {
   return (
     <div className="space-y-6">
+      <LiveSection />
+
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatusCard title="Service Account" ok={data.serviceAccount.ok}
           detail={data.serviceAccount.email ?? data.serviceAccount.error ?? "—"} />
