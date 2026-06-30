@@ -14,7 +14,11 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user } = useAuth();
 
-  const visible = NAV_ITEMS.filter((item) => !(item.adminOnly && user?.role !== "admin"));
+  const visible = NAV_ITEMS.filter((item) => {
+    if (item.requiresAuth && !user) return false;
+    if (item.adminOnly && user?.role !== "admin") return false;
+    return true;
+  });
   const mainItems = visible.filter((i) => i.group === "main");
   const adminItems = visible.filter((i) => i.group === "admin");
 
