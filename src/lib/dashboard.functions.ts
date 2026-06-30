@@ -71,7 +71,7 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     supabaseAdmin.from("spreadsheets").select("id,name,status").neq("status", "archived"),
     supabaseAdmin.from("kegiatan").select("*"),
     supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,target,realisasi"),
-    supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas"),
+    supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas,target,realisasi"),
     supabaseAdmin.from("sync_state").select("last_run_at").eq("id", 1).maybeSingle(),
   ]);
 
@@ -96,12 +96,18 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     if (nm) cur.names.push(nm);
     wMap.set(w.spreadsheet_id, cur);
   }
-  const pMap = new Map<string, { count: number; names: Set<string> }>();
+  const pMap = new Map<string, { count: number; names: Set<string>; pctSum: number; pctCount: number }>();
   for (const p of petugas ?? []) {
-    const cur = pMap.get(p.spreadsheet_id) ?? { count: 0, names: new Set<string>() };
+    const cur = pMap.get(p.spreadsheet_id) ?? { count: 0, names: new Set<string>(), pctSum: 0, pctCount: 0 };
     const nm = (p.nama_petugas ?? "").trim();
     if (nm) cur.names.add(nm);
     cur.count++;
+    const tp = Number(p.target ?? 0);
+    const rp = Number(p.realisasi ?? 0);
+    if (tp > 0) {
+      cur.pctSum += Math.min(100, (rp / tp) * 100);
+      cur.pctCount += 1;
+    }
     pMap.set(p.spreadsheet_id, cur);
   }
 
@@ -114,10 +120,12 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
       const target = w?.totalTarget ?? Number(k.target ?? 0);
       const realisasi = w?.totalReal ?? 0;
       const hasTarget = (w?.hasTarget ?? false) || Number(k.target ?? 0) > 0;
-      // Progress kegiatan = rata-rata progress seluruh wilayah (bukan total realisasi / total target)
+      // Progress kegiatan = rata-rata progress wilayah; jika tidak ada → rata-rata progress petugas
       const persentase = w && w.pctCount > 0
         ? Math.min(100, Math.round(w.pctSum / w.pctCount))
-        : 0;
+        : p && p.pctCount > 0
+          ? Math.min(100, Math.round(p.pctSum / p.pctCount))
+          : 0;
       const status = computeKegiatanStatus({ persentase, deadline: k.deadline });
       return {
         id: k.spreadsheet_id,
