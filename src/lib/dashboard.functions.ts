@@ -46,21 +46,21 @@ export interface DashboardData {
 export function computeKegiatanStatus(args: {
   persentase: number;
   deadline: string | null;
-}): "Belum Dimulai" | "Sedang Berjalan" | "Selesai" | "Terlambat" {
+}): "Belum Dimulai" | "Berjalan" | "Selesai" | "Terlambat" {
   const { persentase, deadline } = args;
   const now = Date.now();
   const akhir = deadline ? new Date(deadline).getTime() : null;
   if (persentase >= 100) return "Selesai";
   if (akhir != null && akhir < now) return "Terlambat";
   if (persentase <= 0) return "Belum Dimulai";
-  return "Sedang Berjalan";
+  return "Berjalan";
 }
 
 function statusBucket(s: string): "berjalan" | "selesai" | "terlambat" | "lain" {
   const n = s.toLowerCase();
   if (n === "selesai") return "selesai";
   if (n === "terlambat") return "terlambat";
-  if (n === "sedang berjalan" || n === "berjalan" || n === "monitoring") return "berjalan";
+  if (n === "berjalan" || n === "sedang berjalan" || n === "monitoring") return "berjalan";
   return "lain";
 }
 
