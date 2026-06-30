@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft, ClipboardList, Inbox, MapPin, Users, Target, TrendingUp,
-  CalendarClock, Activity, RefreshCw, AlertCircle, AlertTriangle,
+  CalendarClock, Activity, RefreshCw, AlertCircle,
   History, Trophy, MinusCircle,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
@@ -102,8 +102,6 @@ function KegiatanDetailPage() {
   const sisaTarget = Math.max(0, k.target - k.realisasi);
 
   const sortedWilayah = [...wilayahData].sort((a, b) => b.pct - a.pct);
-  const wilayahTerbaik = sortedWilayah.slice(0, 10);
-  const wilayahPerhatian = [...wilayahData].sort((a, b) => a.pct - b.pct).slice(0, 10);
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -180,21 +178,6 @@ function KegiatanDetailPage() {
           </div>
 
           <PetugasRanking data={petugasData} />
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <RankingPanel
-              title={`${level} Terbaik`}
-              icon={<Trophy className="h-4 w-4 text-success" />}
-              items={wilayahTerbaik}
-              tone="success"
-            />
-            <RankingPanel
-              title={`${level} Perlu Perhatian`}
-              icon={<AlertTriangle className="h-4 w-4 text-destructive" />}
-              items={wilayahPerhatian}
-              tone="destructive"
-            />
-          </div>
         </TabsContent>
 
         <TabsContent value="wilayah">
@@ -417,37 +400,6 @@ function PetugasRanking({ data }: { data: ProgressDatum[] }) {
   );
 }
 
-function RankingPanel({
-  title, icon, items, tone,
-}: {
-  title: string; icon: React.ReactNode; items: ProgressDatum[]; tone: "success" | "destructive";
-}) {
-  if (items.length === 0) {
-    return (
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-        <div className="flex items-center gap-2">{icon}<h3 className="text-sm font-semibold">{title}</h3></div>
-        <p className="mt-3 text-sm text-muted-foreground">Belum ada data.</p>
-      </section>
-    );
-  }
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-      <div className="flex items-center gap-2">{icon}<h3 className="text-sm font-semibold">{title}</h3></div>
-      <ul className="mt-3 space-y-2">
-        {items.map((w, i) => (
-          <li key={`${w.nama}-${i}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">{i + 1}</span>
-            <span className="min-w-0 truncate font-medium">{w.nama}</span>
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-              tone === "success" ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>
-              {w.pct}%
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 interface PetugasAgg {
   nama: string;
