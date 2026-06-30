@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WilayahRouteImport } from './routes/wilayah'
 import { Route as SinkronisasiRouteImport } from './routes/sinkronisasi'
 import { Route as PenggunaRouteImport } from './routes/pengguna'
+import { Route as PengaturanRouteImport } from './routes/pengaturan'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as KegiatanRouteImport } from './routes/kegiatan'
 import { Route as DiagnostikRouteImport } from './routes/diagnostik'
@@ -34,6 +35,11 @@ const SinkronisasiRoute = SinkronisasiRouteImport.update({
 const PenggunaRoute = PenggunaRouteImport.update({
   id: '/pengguna',
   path: '/pengguna',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PengaturanRoute = PengaturanRouteImport.update({
+  id: '/pengaturan',
+  path: '/pengaturan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/diagnostik': typeof DiagnostikRoute
   '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
+  '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
   '/wilayah': typeof WilayahRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
   '/login': typeof LoginRoute
+  '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
   '/wilayah': typeof WilayahRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/diagnostik': typeof DiagnostikRoute
   '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
+  '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
   '/wilayah': typeof WilayahRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/diagnostik'
     | '/kegiatan'
     | '/login'
+    | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
     | '/wilayah'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
     | '/'
     | '/diagnostik'
     | '/login'
+    | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
     | '/wilayah'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '/diagnostik'
     | '/kegiatan'
     | '/login'
+    | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
     | '/wilayah'
@@ -162,6 +174,7 @@ export interface RootRouteChildren {
   DiagnostikRoute: typeof DiagnostikRoute
   KegiatanRoute: typeof KegiatanRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PengaturanRoute: typeof PengaturanRoute
   PenggunaRoute: typeof PenggunaRoute
   SinkronisasiRoute: typeof SinkronisasiRoute
   WilayahRoute: typeof WilayahRoute
@@ -190,6 +203,13 @@ declare module '@tanstack/react-router' {
       path: '/pengguna'
       fullPath: '/pengguna'
       preLoaderRoute: typeof PenggunaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pengaturan': {
+      id: '/pengaturan'
+      path: '/pengaturan'
+      fullPath: '/pengaturan'
+      preLoaderRoute: typeof PengaturanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -270,6 +290,7 @@ const rootRouteChildren: RootRouteChildren = {
   DiagnostikRoute: DiagnostikRoute,
   KegiatanRoute: KegiatanRouteWithChildren,
   LoginRoute: LoginRoute,
+  PengaturanRoute: PengaturanRoute,
   PenggunaRoute: PenggunaRoute,
   SinkronisasiRoute: SinkronisasiRoute,
   WilayahRoute: WilayahRoute,
