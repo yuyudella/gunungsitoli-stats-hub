@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { listSpreadsheetsInFolder, type DriveFile } from "./drive.server";
 import { batchGet } from "./sheets.server";
+import { getActiveFolderId } from "./folder.server";
 import {
   parseInformasiKegiatan,
   parseProgressWilayah,
@@ -144,9 +145,9 @@ async function syncOne(
 export async function runFullSync(): Promise<RunSummary> {
   const runId = newUUID();
   const t0 = Date.now();
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+  const folderId = await getActiveFolderId();
   if (!folderId) {
-    return { runId, status: "failed", totalSpreadsheets: 0, valid: 0, invalid: 0, archived: 0, durasi_ms: 0, error: "GOOGLE_DRIVE_FOLDER_ID belum diset" };
+    return { runId, status: "failed", totalSpreadsheets: 0, valid: 0, invalid: 0, archived: 0, durasi_ms: 0, error: "Google Drive Folder ID belum dikonfigurasi" };
   }
 
   let files: DriveFile[];
