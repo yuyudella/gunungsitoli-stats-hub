@@ -27,19 +27,19 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
   const crumb = labelForPath(pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 items-center gap-2.5 border-b border-border bg-background/80 px-3 backdrop-blur-md md:px-5">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-background/80 px-3 backdrop-blur-md md:px-5">
       <button
         type="button"
         onClick={onToggleSidebar}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label="Toggle menu"
       >
-        <Menu className="h-4 w-4" />
+        <Menu className="h-[18px] w-[18px]" />
       </button>
 
-      <div className="hidden min-w-0 items-center gap-1.5 text-xs sm:flex">
+      <div className="hidden min-w-0 items-center gap-1.5 text-[13px] sm:flex">
         <Link to="/" className="text-muted-foreground hover:text-foreground">SIMOBPS</Link>
-        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
         <span className="truncate font-medium text-foreground">{crumb}</span>
       </div>
 
@@ -49,10 +49,10 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
         <button
           type="button"
           onClick={toggle}
-          className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           aria-label="Toggle dark mode"
         >
-          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
         </button>
 
         {user ? (
@@ -62,12 +62,12 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
                 type="button"
                 className="ml-1 flex items-center gap-2 rounded-xl border border-transparent p-1 pr-2 hover:border-border hover:bg-muted"
               >
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
                   {user.nama_lengkap.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
                 </span>
                 <span className="hidden text-left sm:block">
-                  <span className="block text-xs font-semibold leading-tight">{user.nama_lengkap}</span>
-                  <span className="block text-[10px] capitalize text-muted-foreground">{user.role}</span>
+                  <span className="block text-[13px] font-semibold leading-tight">{user.nama_lengkap}</span>
+                  <span className="block text-[11px] capitalize text-muted-foreground">{user.role}</span>
                 </span>
               </button>
             </DropdownMenuTrigger>
