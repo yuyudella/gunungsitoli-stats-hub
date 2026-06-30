@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, Map, MapPin, Search, Users, ClipboardList, Layers } from "lucide-react";
+import { Inbox, Map as MapIcon, MapPin, Search, Users, ClipboardList, Layers } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -57,14 +57,14 @@ function WilayahPage() {
       <PageHeader
         title="Monitoring Wilayah"
         description={`${list.length} wilayah ditemukan`}
-        icon={<Map className="h-4 w-4" />}
+        icon={<MapIcon className="h-4 w-4" />}
       />
 
       {/* Ringkasan kecil */}
       <section className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard icon={Layers} label="Total Wilayah" value={summary.total} />
         <SummaryCard icon={MapPin} label="Desa" value={summary.desa} />
-        <SummaryCard icon={Map} label="Kecamatan" value={summary.kecamatan} />
+        <SummaryCard icon={MapIcon} label="Kecamatan" value={summary.kecamatan} />
         <SummaryCard icon={ClipboardList} label="SLS" value={summary.sls} />
       </section>
 
