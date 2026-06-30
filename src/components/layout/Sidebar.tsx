@@ -26,17 +26,17 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
     <aside
       className={cn(
         "flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-300",
-        collapsed ? "w-[76px]" : "w-[260px]",
+        collapsed ? "w-[64px]" : "w-[220px]",
       )}
     >
-      <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-4">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-soft">
-          <BarChart3 className="h-5 w-5" />
+      <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-3">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-soft">
+          <BarChart3 className="h-4 w-4" />
         </div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold tracking-tight">SIMOBPS</p>
-            <p className="truncate text-[11px] text-muted-foreground">BPS Kota Gunungsitoli</p>
+            <p className="truncate text-xs font-bold tracking-tight">SIMOBPS</p>
+            <p className="truncate text-[10px] text-muted-foreground">BPS Kota Gunungsitoli</p>
           </div>
         )}
         <button
@@ -49,14 +49,14 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3">
+      <nav className="flex-1 overflow-y-auto p-2.5">
         <SidebarGroup label="Menu" collapsed={collapsed}>
           {mainItems.map((item) => (
             <SidebarLink
               key={item.to}
               to={item.to}
               label={item.label}
-              icon={<item.icon className="h-[18px] w-[18px]" />}
+              icon={<item.icon className="h-4 w-4" />}
               active={isActive(pathname, item.to)}
               collapsed={collapsed}
               onClick={onNavigate}
@@ -71,7 +71,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
                 key={item.to}
                 to={item.to}
                 label={item.label}
-                icon={<item.icon className="h-[18px] w-[18px]" />}
+              icon={<item.icon className="h-4 w-4" />}
                 active={isActive(pathname, item.to)}
                 collapsed={collapsed}
                 onClick={onNavigate}
@@ -81,8 +81,8 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
         )}
       </nav>
 
-      <div className={cn("border-t border-sidebar-border p-4 text-[11px] text-muted-foreground", collapsed && "text-center")}>
-        {collapsed ? "v1.0" : "SIMOBPS · v1.0 · Fase 1"}
+      <div className={cn("border-t border-sidebar-border p-3 text-[10px] text-muted-foreground", collapsed && "text-center")}>
+        {collapsed ? "v1.0" : "SIMOBPS · v1.0"}
       </div>
     </aside>
   );
