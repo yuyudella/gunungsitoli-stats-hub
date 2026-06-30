@@ -103,13 +103,7 @@ function KegiatanDetailPage() {
   const deadlineDays = k.deadline
     ? Math.ceil((new Date(k.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
     : null;
-  const insights = buildInsights({
-    persentase: k.persentase,
-    status: k.status,
-    wilayah: wilayahWithStatus,
-    petugas: petugasAgg,
-    deadlineDays,
-  });
+  void deadlineDays;
 
   const sortedWilayah = [...wilayahData].sort((a, b) => b.pct - a.pct);
   const wilayahTerbaik = sortedWilayah.slice(0, 10);
@@ -145,8 +139,6 @@ function KegiatanDetailPage() {
           <Kpi icon={History} label="Last Update" value={k.last_update ? new Date(k.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
         </div>
       </section>
-
-      <InsightPanel items={insights} />
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="h-10">
