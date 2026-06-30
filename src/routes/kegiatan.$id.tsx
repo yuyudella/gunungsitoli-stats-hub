@@ -1,15 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import {
   ArrowLeft, ClipboardList, Inbox, MapPin, Users, Target, TrendingUp,
-  CalendarClock, Activity, RefreshCw, AlertCircle,
+  CalendarClock, Activity, RefreshCw, AlertCircle, CheckCircle2, AlertTriangle,
+  Sparkles, History, Trophy, Flame, MinusCircle,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
-import { TargetRealisasiChart, StatusKegiatanChart } from "@/components/dashboard/Charts";
+import { ProgressChart, type ProgressDatum } from "@/components/dashboard/ProgressChart";
+import { StatusKegiatanChart } from "@/components/dashboard/Charts";
 import { EmptyState } from "@/components/common/EmptyState";
 import { getKegiatanDetail } from "@/lib/dashboard.functions";
 import { cn } from "@/lib/utils";
@@ -74,11 +77,43 @@ function KegiatanDetailPage() {
     const t = Number(w.target ?? 0);
     const r = Number(w.realisasi ?? 0);
     const pct = t > 0 ? Math.min(100, Math.round((r / t) * 100)) : 0;
-    const status = t > 0 && r >= t ? "Selesai" : r > 0 ? "Berjalan" : "Belum mulai";
+    const status =
+      t > 0 && r >= t ? "Selesai" : r > 0 ? "Berjalan" : "Belum Dimulai";
     return { ...w, _pct: pct, _status: status, _target: t, _realisasi: r };
   });
   const petugasAgg = aggregatePetugas(petugas);
-  const statusDist = countStatus(wilayahWithStatus.map((w) => w._status));
+  const statusDist = countStatus(wilayahWithStatus.map((w) => w._status), k.deadline);
+
+  const wilayahData: ProgressDatum[] = wilayahWithStatus.map((w) => ({
+    nama: w.nama_wilayah ?? "—",
+    target: w._target,
+    realisasi: w._realisasi,
+    pct: w._pct,
+    status: w._status,
+  }));
+  const petugasData: ProgressDatum[] = petugasAgg.map((p) => ({
+    nama: p.nama,
+    target: p.target,
+    realisasi: p.realisasi,
+    pct: p.pct,
+    status: p.status,
+  }));
+
+  const sisaTarget = Math.max(0, k.target - k.realisasi);
+  const deadlineDays = k.deadline
+    ? Math.ceil((new Date(k.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : null;
+  const insights = buildInsights({
+    persentase: k.persentase,
+    status: k.status,
+    wilayah: wilayahWithStatus,
+    petugas: petugasAgg,
+    deadlineDays,
+  });
+
+  const sortedWilayah = [...wilayahData].sort((a, b) => b.pct - a.pct);
+  const wilayahTerbaik = sortedWilayah.slice(0, 10);
+  const wilayahPerhatian = [...wilayahData].sort((a, b) => a.pct - b.pct).slice(0, 10);
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -100,15 +135,18 @@ function KegiatanDetailPage() {
           <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Level: {level}</span>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          <Kpi icon={MapPin} label={`Jumlah ${level}`} value={k.jumlah_wilayah.toLocaleString("id-ID")} />
-          <Kpi icon={Users} label="Jumlah Petugas" value={k.jumlah_petugas.toLocaleString("id-ID")} />
+          <Kpi icon={Activity} label="Progress" value={k.has_target ? `${k.persentase}%` : "—"} />
           <Kpi icon={Target} label="Target" value={k.has_target ? k.target.toLocaleString("id-ID") : "—"} />
           <Kpi icon={TrendingUp} label="Realisasi" value={k.realisasi.toLocaleString("id-ID")} />
-          <Kpi icon={Activity} label="Progress" value={k.has_target ? `${k.persentase}%` : "—"} />
-          <Kpi icon={Activity} label="Status" value={k.status} />
+          <Kpi icon={MinusCircle} label="Sisa Target" value={k.has_target ? sisaTarget.toLocaleString("id-ID") : "—"} />
+          <Kpi icon={MapPin} label={`Jumlah ${level}`} value={k.jumlah_wilayah.toLocaleString("id-ID")} />
+          <Kpi icon={Users} label="Jumlah Petugas" value={k.jumlah_petugas.toLocaleString("id-ID")} />
           <Kpi icon={CalendarClock} label="Deadline" value={k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
+          <Kpi icon={History} label="Last Update" value={k.last_update ? new Date(k.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
         </div>
       </section>
+
+      <InsightPanel items={insights} />
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="h-10">
@@ -131,40 +169,44 @@ function KegiatanDetailPage() {
               <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted">
                 <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-[width]" style={{ width: `${k.has_target ? k.persentase : 0}%` }} />
               </div>
-              {wilayahWithStatus.length > 0 && (
-                <div className="mt-6 h-64">
-                  <TargetRealisasiChart
-                    labels={wilayahWithStatus.slice(0, 12).map((w) => w.nama_wilayah ?? "—")}
-                    target={wilayahWithStatus.slice(0, 12).map((w) => w._target)}
-                    realisasi={wilayahWithStatus.slice(0, 12).map((w) => w._realisasi)}
-                  />
-                </div>
-              )}
+              <div className="mt-6 h-80">
+                <ProgressChart data={wilayahData} title={`Progress per ${level}`} maxItems={15} />
+              </div>
             </section>
             <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
               <h3 className="text-sm font-semibold text-foreground">Distribusi Status {level}</h3>
               <div className="mt-3 h-64">
-                {statusDist.values.some((v) => v > 0) ? (
+                {statusDist.allSame ? (
+                  <div className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">
+                    {statusDist.allSame === "Selesai"
+                      ? `Seluruh ${level.toLowerCase()} telah selesai.`
+                      : `Seluruh ${level.toLowerCase()} berstatus ${statusDist.allSame}.`}
+                  </div>
+                ) : statusDist.values.some((v) => v > 0) ? (
                   <StatusKegiatanChart labels={statusDist.labels} values={statusDist.values} />
                 ) : (
-                  <p className="text-sm text-muted-foreground">Belum ada data.</p>
+                  <EmptyStateMini text="Belum ada data untuk divisualisasikan." />
                 )}
               </div>
             </section>
           </div>
 
-          {petugasAgg.length > 0 && (
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-              <h3 className="text-sm font-semibold text-foreground">Progress per Petugas (Top 12)</h3>
-              <div className="mt-3 h-64">
-                <TargetRealisasiChart
-                  labels={petugasAgg.slice(0, 12).map((p) => p.nama)}
-                  target={petugasAgg.slice(0, 12).map((p) => p.target)}
-                  realisasi={petugasAgg.slice(0, 12).map((p) => p.realisasi)}
-                />
-              </div>
-            </section>
-          )}
+          <PetugasRanking data={petugasData} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <RankingPanel
+              title={`${level} Terbaik`}
+              icon={<Trophy className="h-4 w-4 text-success" />}
+              items={wilayahTerbaik}
+              tone="success"
+            />
+            <RankingPanel
+              title={`${level} Perlu Perhatian`}
+              icon={<AlertTriangle className="h-4 w-4 text-destructive" />}
+              items={wilayahPerhatian}
+              tone="destructive"
+            />
+          </div>
         </TabsContent>
 
         <TabsContent value="wilayah">
@@ -323,14 +365,164 @@ function DetailSkeleton() {
   );
 }
 
-function countStatus(items: string[]) {
-  const order = ["Selesai", "Berjalan", "Belum mulai"];
+function countStatus(items: string[], deadline: string | null) {
+  // Tambahkan kategori "Terlambat" untuk wilayah berstatus non-Selesai jika deadline lewat
+  const past = deadline ? new Date(deadline).getTime() < Date.now() : false;
+  const normalized = items.map((s) => (past && s !== "Selesai" ? "Terlambat" : s));
+  const order = ["Selesai", "Berjalan", "Belum Dimulai", "Terlambat"];
   const map = new Map<string, number>();
-  for (const s of items) map.set(s, (map.get(s) ?? 0) + 1);
+  for (const s of normalized) map.set(s, (map.get(s) ?? 0) + 1);
+  const present = order.filter((s) => (map.get(s) ?? 0) > 0);
+  const allSame = present.length === 1 ? present[0] : null;
   return {
-    labels: order.filter((s) => (map.get(s) ?? 0) > 0),
-    values: order.filter((s) => (map.get(s) ?? 0) > 0).map((s) => map.get(s) ?? 0),
+    labels: present,
+    values: present.map((s) => map.get(s) ?? 0),
+    allSame,
   };
+}
+
+function EmptyStateMini({ text }: { text: string }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+      <Inbox className="h-7 w-7 opacity-40" />
+      <p>{text}</p>
+    </div>
+  );
+}
+
+function InsightPanel({ items }: { items: Array<{ icon: "ok" | "warn" | "info" | "fire" | "deadline"; text: string }> }) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <div className="flex items-center gap-2">
+        <Sparkles className="h-4 w-4 text-primary" />
+        <h3 className="text-sm font-semibold">Insight Monitoring</h3>
+      </div>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        {items.map((it, i) => {
+          const Icon = it.icon === "ok" ? CheckCircle2
+            : it.icon === "warn" ? AlertTriangle
+            : it.icon === "fire" ? Flame
+            : it.icon === "deadline" ? CalendarClock
+            : Sparkles;
+          const tone = it.icon === "ok" ? "text-success"
+            : it.icon === "warn" ? "text-destructive"
+            : it.icon === "fire" ? "text-primary"
+            : it.icon === "deadline" ? "text-accent"
+            : "text-muted-foreground";
+          return (
+            <li key={i} className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
+              <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone)} />
+              <span className="text-foreground">{it.text}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function buildInsights(args: {
+  persentase: number;
+  status: string;
+  wilayah: Array<{ _pct: number; _status: string; nama_wilayah: string | null }>;
+  petugas: PetugasAgg[];
+  deadlineDays: number | null;
+}): Array<{ icon: "ok" | "warn" | "info" | "fire" | "deadline"; text: string }> {
+  const out: Array<{ icon: "ok" | "warn" | "info" | "fire" | "deadline"; text: string }> = [];
+  out.push({ icon: "ok", text: `${args.persentase}% progress kegiatan telah tercapai.` });
+  const low = args.wilayah.filter((w) => w._pct < 80).length;
+  if (low > 0) out.push({ icon: "warn", text: `${low} wilayah memiliki progress di bawah 80%.` });
+  const avgPetugas = args.petugas.length > 0
+    ? args.petugas.reduce((a, b) => a + b.pct, 0) / args.petugas.length
+    : 0;
+  const belowAvg = args.petugas.filter((p) => p.pct < avgPetugas).length;
+  if (belowAvg > 0) out.push({ icon: "warn", text: `${belowAvg} petugas masih berada di bawah rata-rata.` });
+  if (args.deadlineDays != null) {
+    if (args.deadlineDays < 0) {
+      out.push({ icon: "warn", text: `Deadline telah lewat ${Math.abs(args.deadlineDays)} hari.` });
+    } else if (args.deadlineDays <= 30) {
+      out.push({ icon: "deadline", text: `Deadline tersisa ${args.deadlineDays} hari.` });
+    }
+  }
+  const selesai = args.wilayah.filter((w) => w._status === "Selesai").length;
+  if (selesai > 0) {
+    out.push({ icon: "fire", text: `${selesai} wilayah telah menyelesaikan target.` });
+  }
+  if (out.length === 1 && args.persentase >= 100) {
+    return [{ icon: "ok", text: "Seluruh indikator kegiatan berada dalam kondisi baik." }];
+  }
+  return out;
+}
+
+const RANK_LIMITS = [5, 10, 20, 0] as const;
+function PetugasRanking({ data }: { data: ProgressDatum[] }) {
+  const [limit, setLimit] = useState<number>(5);
+  const sorted = useMemo(
+    () => [...data].sort((a, b) => (b.pct - a.pct) || (b.realisasi - a.realisasi)),
+    [data],
+  );
+  const slice = limit === 0 ? sorted : sorted.slice(0, limit);
+  if (data.length === 0) return null;
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-primary" />
+          <h3 className="text-sm font-semibold">Ranking Petugas</h3>
+        </div>
+        <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+          {RANK_LIMITS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLimit(l)}
+              className={cn(
+                "rounded-md px-2.5 py-1 font-medium transition",
+                limit === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {l === 0 ? "Semua" : `Top ${l}`}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-3 h-[420px]">
+        <ProgressChart data={slice} maxItems={slice.length || 1} />
+      </div>
+    </section>
+  );
+}
+
+function RankingPanel({
+  title, icon, items, tone,
+}: {
+  title: string; icon: React.ReactNode; items: ProgressDatum[]; tone: "success" | "destructive";
+}) {
+  if (items.length === 0) {
+    return (
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+        <div className="flex items-center gap-2">{icon}<h3 className="text-sm font-semibold">{title}</h3></div>
+        <p className="mt-3 text-sm text-muted-foreground">Belum ada data.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
+      <div className="flex items-center gap-2">{icon}<h3 className="text-sm font-semibold">{title}</h3></div>
+      <ul className="mt-3 space-y-2">
+        {items.map((w, i) => (
+          <li key={`${w.nama}-${i}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-card text-xs font-bold text-muted-foreground">{i + 1}</span>
+            <span className="min-w-0 truncate font-medium">{w.nama}</span>
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
+              tone === "success" ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>
+              {w.pct}%
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 interface PetugasAgg {

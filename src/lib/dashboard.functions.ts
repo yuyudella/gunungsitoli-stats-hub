@@ -29,6 +29,9 @@ export interface DashboardData {
     terlambat: number;
     jumlahPetugas: number;
     jumlahWilayah: number;
+    wilayahSelesai: number;
+    wilayahTerlambat: number;
+    progressRata: number;
     syncTerakhir: string | null;
   };
   kegiatan: DashboardKegiatan[];
@@ -46,21 +49,21 @@ export interface DashboardData {
 export function computeKegiatanStatus(args: {
   persentase: number;
   deadline: string | null;
-}): "Belum Dimulai" | "Sedang Berjalan" | "Selesai" | "Terlambat" {
+}): "Belum Dimulai" | "Berjalan" | "Selesai" | "Terlambat" {
   const { persentase, deadline } = args;
   const now = Date.now();
   const akhir = deadline ? new Date(deadline).getTime() : null;
   if (persentase >= 100) return "Selesai";
   if (akhir != null && akhir < now) return "Terlambat";
   if (persentase <= 0) return "Belum Dimulai";
-  return "Sedang Berjalan";
+  return "Berjalan";
 }
 
 function statusBucket(s: string): "berjalan" | "selesai" | "terlambat" | "lain" {
   const n = s.toLowerCase();
   if (n === "selesai") return "selesai";
   if (n === "terlambat") return "terlambat";
-  if (n === "sedang berjalan" || n === "berjalan" || n === "monitoring") return "berjalan";
+  if (n === "berjalan" || n === "sedang berjalan" || n === "monitoring") return "berjalan";
   return "lain";
 }
 
@@ -71,7 +74,7 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     supabaseAdmin.from("spreadsheets").select("id,name,status").neq("status", "archived"),
     supabaseAdmin.from("kegiatan").select("*"),
     supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,target,realisasi"),
-    supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas"),
+    supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas,target,realisasi"),
     supabaseAdmin.from("sync_state").select("last_run_at").eq("id", 1).maybeSingle(),
   ]);
 
@@ -96,12 +99,18 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     if (nm) cur.names.push(nm);
     wMap.set(w.spreadsheet_id, cur);
   }
-  const pMap = new Map<string, { count: number; names: Set<string> }>();
+  const pMap = new Map<string, { count: number; names: Set<string>; pctSum: number; pctCount: number }>();
   for (const p of petugas ?? []) {
-    const cur = pMap.get(p.spreadsheet_id) ?? { count: 0, names: new Set<string>() };
+    const cur = pMap.get(p.spreadsheet_id) ?? { count: 0, names: new Set<string>(), pctSum: 0, pctCount: 0 };
     const nm = (p.nama_petugas ?? "").trim();
     if (nm) cur.names.add(nm);
     cur.count++;
+    const tp = Number(p.target ?? 0);
+    const rp = Number(p.realisasi ?? 0);
+    if (tp > 0) {
+      cur.pctSum += Math.min(100, (rp / tp) * 100);
+      cur.pctCount += 1;
+    }
     pMap.set(p.spreadsheet_id, cur);
   }
 
@@ -114,10 +123,12 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
       const target = w?.totalTarget ?? Number(k.target ?? 0);
       const realisasi = w?.totalReal ?? 0;
       const hasTarget = (w?.hasTarget ?? false) || Number(k.target ?? 0) > 0;
-      // Progress kegiatan = rata-rata progress seluruh wilayah (bukan total realisasi / total target)
+      // Progress kegiatan = rata-rata progress wilayah; jika tidak ada → rata-rata progress petugas
       const persentase = w && w.pctCount > 0
         ? Math.min(100, Math.round(w.pctSum / w.pctCount))
-        : 0;
+        : p && p.pctCount > 0
+          ? Math.min(100, Math.round(p.pctSum / p.pctCount))
+          : 0;
       const status = computeKegiatanStatus({ persentase, deadline: k.deadline });
       return {
         id: k.spreadsheet_id,
@@ -142,6 +153,24 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     });
 
   const buckets = list.map((k) => statusBucket(k.status));
+  // Hitung wilayah selesai & wilayah terlambat per kegiatan
+  let wilayahSelesai = 0;
+  let wilayahTerlambat = 0;
+  const now = Date.now();
+  for (const k of kegiatan ?? []) {
+    const rows = (wilayah ?? []).filter((w) => w.spreadsheet_id === k.spreadsheet_id);
+    const deadlineLewat = k.deadline ? new Date(k.deadline).getTime() < now : false;
+    for (const w of rows) {
+      const tw = Number(w.target ?? 0);
+      const rw = Number(w.realisasi ?? 0);
+      const done = tw > 0 && rw >= tw;
+      if (done) wilayahSelesai++;
+      else if (deadlineLewat) wilayahTerlambat++;
+    }
+  }
+  const progressRata = list.length > 0
+    ? Math.round(list.reduce((a, b) => a + b.persentase, 0) / list.length)
+    : 0;
   const kpi = {
     total: list.length,
     berjalan: buckets.filter((b) => b === "berjalan").length,
@@ -149,6 +178,9 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     terlambat: buckets.filter((b) => b === "terlambat").length,
     jumlahPetugas: new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").toLowerCase()).filter(Boolean)).size,
     jumlahWilayah: new Set((wilayah ?? []).map((w) => (w.nama_wilayah ?? "").toLowerCase()).filter(Boolean)).size,
+    wilayahSelesai,
+    wilayahTerlambat,
+    progressRata,
     syncTerakhir: state?.last_run_at ?? null,
   };
 
@@ -195,18 +227,29 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
     let kegiatan: DashboardKegiatan | null = null;
     if (ss && keg) {
       const rows = wilayah ?? [];
+      const prows = petugas ?? [];
       const totalTarget = rows.reduce((a, w) => a + Number(w.target ?? 0), 0);
       const realisasi = rows.reduce((a, w) => a + Number(w.realisasi ?? 0), 0);
       const target = totalTarget > 0 ? totalTarget : Number(keg.target ?? 0);
       const hasTarget = totalTarget > 0 || Number(keg.target ?? 0) > 0;
-      // Rata-rata progress per wilayah
-      const pcts = rows.map((w) => {
-        const tw = Number(w.target ?? 0);
-        const rw = Number(w.realisasi ?? 0);
-        return tw > 0 ? Math.min(100, (rw / tw) * 100) : 0;
-      });
-      const persentase = pcts.length > 0
-        ? Math.min(100, Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length))
+      // Rata-rata progress per wilayah; fallback ke rata-rata progress petugas bila data wilayah kosong
+      const wPcts = rows
+        .map((w) => {
+          const tw = Number(w.target ?? 0);
+          const rw = Number(w.realisasi ?? 0);
+          return tw > 0 ? Math.min(100, (rw / tw) * 100) : null;
+        })
+        .filter((v): v is number => v != null);
+      const pPcts = prows
+        .map((p) => {
+          const tp = Number(p.target ?? 0);
+          const rp = Number(p.realisasi ?? 0);
+          return tp > 0 ? Math.min(100, (rp / tp) * 100) : null;
+        })
+        .filter((v): v is number => v != null);
+      const source = wPcts.length > 0 ? wPcts : pPcts;
+      const persentase = source.length > 0
+        ? Math.min(100, Math.round(source.reduce((a, b) => a + b, 0) / source.length))
         : 0;
       const status = computeKegiatanStatus({ persentase, deadline: keg.deadline });
       kegiatan = {
