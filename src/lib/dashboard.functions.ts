@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { normalizeLevel } from "@/lib/level";
 
 export interface DashboardKegiatan {
   id: string;
@@ -146,7 +147,7 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
         jumlah_petugas: p?.names.size ?? 0,
         last_update: k.last_update,
         tahun: k.tahun,
-        level_wilayah: (k as { level_wilayah?: string | null }).level_wilayah?.trim() || "Wilayah",
+      level_wilayah: normalizeLevel((k as { level_wilayah?: string | null }).level_wilayah),
         wilayah_names: w?.names ?? [],
         petugas_names: Array.from(p?.names ?? []),
       };
@@ -268,7 +269,7 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
         jumlah_petugas: (petugas ?? []).length,
         last_update: keg.last_update,
         tahun: keg.tahun,
-        level_wilayah: (keg as { level_wilayah?: string | null }).level_wilayah?.trim() || "Wilayah",
+       level_wilayah: normalizeLevel((keg as { level_wilayah?: string | null }).level_wilayah),
         wilayah_names: (wilayah ?? []).map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean),
         petugas_names: Array.from(new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))),
       };
