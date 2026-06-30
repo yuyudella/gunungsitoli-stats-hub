@@ -255,52 +255,40 @@ function FilterSelectKV({ label, value, onChange, options }: {
 
 function KegiatanTable({ rows }: { rows: DashboardKegiatan[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-soft">
-      <table className="w-full min-w-[1200px] text-sm">
-        <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
+      <table className="w-full min-w-[760px] text-xs">
+        <thead className="bg-muted/40 text-[10px] uppercase tracking-wide text-muted-foreground">
           <tr>
-            <th className="px-3 py-3 text-left">Nama Kegiatan</th>
-            <th className="px-3 py-3 text-left">Tahun</th>
-            <th className="px-3 py-3 text-left">Penanggung Jawab</th>
-            <th className="px-3 py-3 text-left">Level Wilayah</th>
-            <th className="px-3 py-3 text-right">Wilayah</th>
-            <th className="px-3 py-3 text-right">Petugas</th>
-            <th className="px-3 py-3 text-right">Target</th>
-            <th className="px-3 py-3 text-right">Realisasi</th>
-            <th className="px-3 py-3 text-left">Progress</th>
-            <th className="px-3 py-3 text-left">Status</th>
-            <th className="px-3 py-3 text-left">Deadline</th>
-            <th className="px-3 py-3 text-left">Last Update</th>
-            <th className="px-3 py-3 text-right">Aksi</th>
+            <th className="px-3 py-2 text-left">Nama Kegiatan</th>
+            <th className="px-3 py-2 text-left">Tahun</th>
+            <th className="px-3 py-2 text-left">Penanggung Jawab</th>
+            <th className="px-3 py-2 text-left">Progress</th>
+            <th className="px-3 py-2 text-left">Status</th>
+            <th className="px-3 py-2 text-left">Deadline</th>
+            <th className="px-3 py-2 text-right">Aksi</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((k) => (
             <tr key={k.id} className="border-t border-border hover:bg-muted/30">
-              <td className="max-w-[260px] truncate px-3 py-2.5 font-semibold text-foreground">{k.nama}</td>
-              <td className="px-3 py-2.5">{k.tahun ?? "—"}</td>
-              <td className="max-w-[180px] truncate px-3 py-2.5">{k.penanggung_jawab}</td>
-              <td className="px-3 py-2.5">{k.level_wilayah}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{k.jumlah_wilayah}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{k.jumlah_petugas}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{k.has_target ? k.target.toLocaleString("id-ID") : "—"}</td>
-              <td className="px-3 py-2.5 text-right tabular-nums">{k.realisasi.toLocaleString("id-ID")}</td>
-              <td className="px-3 py-2.5">
+              <td className="max-w-[320px] truncate px-3 py-2 font-medium text-foreground">{k.nama}</td>
+              <td className="px-3 py-2 tabular-nums">{k.tahun ?? "—"}</td>
+              <td className="max-w-[180px] truncate px-3 py-2 text-muted-foreground">{k.penanggung_jawab}</td>
+              <td className="px-3 py-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent" style={{ width: `${k.has_target ? k.persentase : 0}%` }} />
+                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${k.has_target ? k.persentase : 0}%` }} />
                   </div>
-                  <span className="w-10 text-xs font-semibold tabular-nums">{k.has_target ? `${k.persentase}%` : "—"}</span>
+                  <span className="w-9 text-[11px] font-semibold tabular-nums">{k.has_target ? `${k.persentase}%` : "—"}</span>
                 </div>
               </td>
-              <td className="px-3 py-2.5">
+              <td className="px-3 py-2">
                 <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(k.status))}>{k.status}</span>
               </td>
-              <td className="px-3 py-2.5 text-xs">{k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
-              <td className="px-3 py-2.5 text-xs text-muted-foreground">{k.last_update ? new Date(k.last_update).toLocaleString("id-ID") : "—"}</td>
-              <td className="px-3 py-2.5 text-right">
-                <Link to="/kegiatan/$id" params={{ id: k.id }} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary hover:bg-primary/10">
-                  Lihat Detail <ArrowRight className="h-3 w-3" />
+              <td className="px-3 py-2 text-[11px] text-muted-foreground">{k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
+              <td className="px-3 py-2 text-right">
+                <Link to="/kegiatan/$id" params={{ id: k.id }} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10">
+                  Detail <ArrowRight className="h-3 w-3" />
                 </Link>
               </td>
             </tr>
