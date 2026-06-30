@@ -3,8 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
   ArrowLeft, ClipboardList, Inbox, MapPin, Users, Target, TrendingUp,
-  CalendarClock, Activity, RefreshCw, AlertCircle, CheckCircle2, AlertTriangle,
-  Sparkles, History, Trophy, Flame, MinusCircle,
+  CalendarClock, Activity, RefreshCw, AlertCircle, AlertTriangle,
+  History, Trophy, MinusCircle,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -100,10 +100,6 @@ function KegiatanDetailPage() {
   }));
 
   const sisaTarget = Math.max(0, k.target - k.realisasi);
-  const deadlineDays = k.deadline
-    ? Math.ceil((new Date(k.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-    : null;
-  void deadlineDays;
 
   const sortedWilayah = [...wilayahData].sort((a, b) => b.pct - a.pct);
   const wilayahTerbaik = sortedWilayah.slice(0, 10);
@@ -380,70 +376,6 @@ function EmptyStateMini({ text }: { text: string }) {
       <p>{text}</p>
     </div>
   );
-}
-
-function InsightPanel({ items }: { items: Array<{ icon: "ok" | "warn" | "info" | "fire" | "deadline"; text: string }> }) {
-  return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-primary" />
-        <h3 className="text-sm font-semibold">Insight Monitoring</h3>
-      </div>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-        {items.map((it, i) => {
-          const Icon = it.icon === "ok" ? CheckCircle2
-            : it.icon === "warn" ? AlertTriangle
-            : it.icon === "fire" ? Flame
-            : it.icon === "deadline" ? CalendarClock
-            : Sparkles;
-          const tone = it.icon === "ok" ? "text-success"
-            : it.icon === "warn" ? "text-destructive"
-            : it.icon === "fire" ? "text-primary"
-            : it.icon === "deadline" ? "text-accent"
-            : "text-muted-foreground";
-          return (
-            <li key={i} className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
-              <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone)} />
-              <span className="text-foreground">{it.text}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function buildInsights(args: {
-  persentase: number;
-  status: string;
-  wilayah: Array<{ _pct: number; _status: string; nama_wilayah: string | null }>;
-  petugas: PetugasAgg[];
-  deadlineDays: number | null;
-}): Array<{ icon: "ok" | "warn" | "info" | "fire" | "deadline"; text: string }> {
-  const out: Array<{ icon: "ok" | "warn" | "info" | "fire" | "deadline"; text: string }> = [];
-  out.push({ icon: "ok", text: `${args.persentase}% progress kegiatan telah tercapai.` });
-  const low = args.wilayah.filter((w) => w._pct < 80).length;
-  if (low > 0) out.push({ icon: "warn", text: `${low} wilayah memiliki progress di bawah 80%.` });
-  const avgPetugas = args.petugas.length > 0
-    ? args.petugas.reduce((a, b) => a + b.pct, 0) / args.petugas.length
-    : 0;
-  const belowAvg = args.petugas.filter((p) => p.pct < avgPetugas).length;
-  if (belowAvg > 0) out.push({ icon: "warn", text: `${belowAvg} petugas masih berada di bawah rata-rata.` });
-  if (args.deadlineDays != null) {
-    if (args.deadlineDays < 0) {
-      out.push({ icon: "warn", text: `Deadline telah lewat ${Math.abs(args.deadlineDays)} hari.` });
-    } else if (args.deadlineDays <= 30) {
-      out.push({ icon: "deadline", text: `Deadline tersisa ${args.deadlineDays} hari.` });
-    }
-  }
-  const selesai = args.wilayah.filter((w) => w._status === "Selesai").length;
-  if (selesai > 0) {
-    out.push({ icon: "fire", text: `${selesai} wilayah telah menyelesaikan target.` });
-  }
-  if (out.length === 1 && args.persentase >= 100) {
-    return [{ icon: "ok", text: "Seluruh indikator kegiatan berada dalam kondisi baik." }];
-  }
-  return out;
 }
 
 const RANK_LIMITS = [5, 10, 20, 0] as const;
