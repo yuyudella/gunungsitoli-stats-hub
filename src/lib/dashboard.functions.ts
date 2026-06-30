@@ -203,18 +203,29 @@ export const getKegiatanDetail = createServerFn({ method: "GET" })
     let kegiatan: DashboardKegiatan | null = null;
     if (ss && keg) {
       const rows = wilayah ?? [];
+      const prows = petugas ?? [];
       const totalTarget = rows.reduce((a, w) => a + Number(w.target ?? 0), 0);
       const realisasi = rows.reduce((a, w) => a + Number(w.realisasi ?? 0), 0);
       const target = totalTarget > 0 ? totalTarget : Number(keg.target ?? 0);
       const hasTarget = totalTarget > 0 || Number(keg.target ?? 0) > 0;
-      // Rata-rata progress per wilayah
-      const pcts = rows.map((w) => {
-        const tw = Number(w.target ?? 0);
-        const rw = Number(w.realisasi ?? 0);
-        return tw > 0 ? Math.min(100, (rw / tw) * 100) : 0;
-      });
-      const persentase = pcts.length > 0
-        ? Math.min(100, Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length))
+      // Rata-rata progress per wilayah; fallback ke rata-rata progress petugas bila data wilayah kosong
+      const wPcts = rows
+        .map((w) => {
+          const tw = Number(w.target ?? 0);
+          const rw = Number(w.realisasi ?? 0);
+          return tw > 0 ? Math.min(100, (rw / tw) * 100) : null;
+        })
+        .filter((v): v is number => v != null);
+      const pPcts = prows
+        .map((p) => {
+          const tp = Number(p.target ?? 0);
+          const rp = Number(p.realisasi ?? 0);
+          return tp > 0 ? Math.min(100, (rp / tp) * 100) : null;
+        })
+        .filter((v): v is number => v != null);
+      const source = wPcts.length > 0 ? wPcts : pPcts;
+      const persentase = source.length > 0
+        ? Math.min(100, Math.round(source.reduce((a, b) => a + b, 0) / source.length))
         : 0;
       const status = computeKegiatanStatus({ persentase, deadline: keg.deadline });
       kegiatan = {
