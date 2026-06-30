@@ -24,11 +24,12 @@ ChartJS.register(
   Filler,
 );
 
-const PRIMARY = "#005BAC";
-const ACCENT = "#4AA8FF";
-const SUCCESS = "#16a34a";
-const DANGER = "#ef4444";
-const MUTED = "#94a3b8";
+// Palet resmi SIMOBPS — putih + oranye + warna status
+const PRIMARY = "#F59E0B";   // Primary Orange
+const SECONDARY = "#FDBA74"; // Secondary Orange (lebih lembut)
+const SUCCESS = "#16a34a";   // Hijau (Selesai)
+const DANGER = "#dc2626";    // Merah (Terlambat)
+const MUTED = "#94a3b8";     // Abu (Belum Dimulai / Lainnya)
 
 export function TargetRealisasiChart({ labels, target, realisasi }: {
   labels: string[]; target: number[]; realisasi: number[];
@@ -41,7 +42,7 @@ export function TargetRealisasiChart({ labels, target, realisasi }: {
           {
             label: "Target",
             data: target,
-            backgroundColor: ACCENT + "55",
+            backgroundColor: SECONDARY,
             borderRadius: 8,
             borderSkipped: false,
           },
@@ -75,7 +76,7 @@ export function StatusKegiatanChart({ labels, values }: { labels: string[]; valu
         datasets: [
           {
             data: values,
-            backgroundColor: [ACCENT, SUCCESS, DANGER, MUTED],
+            backgroundColor: [PRIMARY, SUCCESS, DANGER, MUTED],
             borderWidth: 0,
             hoverOffset: 6,
           },
