@@ -20,3 +20,12 @@ export function requireAdmin(): AdminSession {
   }
   return s;
 }
+
+export function requireStrictAdmin(): AdminSession {
+  const s = getCookieSession();
+  if (!s) throw new Error("Tidak terautentikasi");
+  if (s.role !== "admin") {
+    throw new Error("Anda tidak memiliki izin untuk mengakses halaman ini.");
+  }
+  return s;
+}
