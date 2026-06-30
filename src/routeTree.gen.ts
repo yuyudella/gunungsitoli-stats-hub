@@ -10,13 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WilayahRouteImport } from './routes/wilayah'
-import { Route as StatistikRouteImport } from './routes/statistik'
 import { Route as SinkronisasiRouteImport } from './routes/sinkronisasi'
 import { Route as PenggunaRouteImport } from './routes/pengguna'
 import { Route as PengaturanRouteImport } from './routes/pengaturan'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as KegiatanRouteImport } from './routes/kegiatan'
-import { Route as DokumentasiRouteImport } from './routes/dokumentasi'
 import { Route as DiagnostikRouteImport } from './routes/diagnostik'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as KegiatanIndexRouteImport } from './routes/kegiatan.index'
@@ -27,11 +25,6 @@ import { Route as ApiPublicSyncRouteImport } from './routes/api/public/sync'
 const WilayahRoute = WilayahRouteImport.update({
   id: '/wilayah',
   path: '/wilayah',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StatistikRoute = StatistikRouteImport.update({
-  id: '/statistik',
-  path: '/statistik',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SinkronisasiRoute = SinkronisasiRouteImport.update({
@@ -57,11 +50,6 @@ const LoginRoute = LoginRouteImport.update({
 const KegiatanRoute = KegiatanRouteImport.update({
   id: '/kegiatan',
   path: '/kegiatan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DokumentasiRoute = DokumentasiRouteImport.update({
-  id: '/dokumentasi',
-  path: '/dokumentasi',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagnostikRoute = DiagnostikRouteImport.update({
@@ -98,13 +86,11 @@ const ApiPublicSyncRoute = ApiPublicSyncRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
-  '/dokumentasi': typeof DokumentasiRoute
   '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
-  '/statistik': typeof StatistikRoute
   '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
@@ -114,12 +100,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
-  '/dokumentasi': typeof DokumentasiRoute
   '/login': typeof LoginRoute
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
-  '/statistik': typeof StatistikRoute
   '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
@@ -130,13 +114,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/diagnostik': typeof DiagnostikRoute
-  '/dokumentasi': typeof DokumentasiRoute
   '/kegiatan': typeof KegiatanRouteWithChildren
   '/login': typeof LoginRoute
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
-  '/statistik': typeof StatistikRoute
   '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
@@ -148,13 +130,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/diagnostik'
-    | '/dokumentasi'
     | '/kegiatan'
     | '/login'
     | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
-    | '/statistik'
     | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
@@ -164,12 +144,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/diagnostik'
-    | '/dokumentasi'
     | '/login'
     | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
-    | '/statistik'
     | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
@@ -179,13 +157,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/diagnostik'
-    | '/dokumentasi'
     | '/kegiatan'
     | '/login'
     | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
-    | '/statistik'
     | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
@@ -196,13 +172,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DiagnostikRoute: typeof DiagnostikRoute
-  DokumentasiRoute: typeof DokumentasiRoute
   KegiatanRoute: typeof KegiatanRouteWithChildren
   LoginRoute: typeof LoginRoute
   PengaturanRoute: typeof PengaturanRoute
   PenggunaRoute: typeof PenggunaRoute
   SinkronisasiRoute: typeof SinkronisasiRoute
-  StatistikRoute: typeof StatistikRoute
   WilayahRoute: typeof WilayahRoute
   DetailKegiatanIdRoute: typeof DetailKegiatanIdRoute
   ApiPublicSyncRoute: typeof ApiPublicSyncRoute
@@ -215,13 +189,6 @@ declare module '@tanstack/react-router' {
       path: '/wilayah'
       fullPath: '/wilayah'
       preLoaderRoute: typeof WilayahRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/statistik': {
-      id: '/statistik'
-      path: '/statistik'
-      fullPath: '/statistik'
-      preLoaderRoute: typeof StatistikRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sinkronisasi': {
@@ -257,13 +224,6 @@ declare module '@tanstack/react-router' {
       path: '/kegiatan'
       fullPath: '/kegiatan'
       preLoaderRoute: typeof KegiatanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dokumentasi': {
-      id: '/dokumentasi'
-      path: '/dokumentasi'
-      fullPath: '/dokumentasi'
-      preLoaderRoute: typeof DokumentasiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagnostik': {
@@ -328,13 +288,11 @@ const KegiatanRouteWithChildren = KegiatanRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DiagnostikRoute: DiagnostikRoute,
-  DokumentasiRoute: DokumentasiRoute,
   KegiatanRoute: KegiatanRouteWithChildren,
   LoginRoute: LoginRoute,
   PengaturanRoute: PengaturanRoute,
   PenggunaRoute: PenggunaRoute,
   SinkronisasiRoute: SinkronisasiRoute,
-  StatistikRoute: StatistikRoute,
   WilayahRoute: WilayahRoute,
   DetailKegiatanIdRoute: DetailKegiatanIdRoute,
   ApiPublicSyncRoute: ApiPublicSyncRoute,
