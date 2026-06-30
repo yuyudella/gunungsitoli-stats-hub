@@ -13,6 +13,10 @@ export function getCookieSession(): AdminSession | null {
 export function requireAdmin(): AdminSession {
   const s = getCookieSession();
   if (!s) throw new Error("Tidak terautentikasi");
-  if (s.role !== "admin") throw new Error("Khusus administrator");
+  // Phase 3A: Admin & Viewer (pengguna) keduanya boleh menjalankan sinkronisasi
+  // dan membaca diagnostik. Pembatasan konfigurasi diatur di lapisan UI.
+  if (s.role !== "admin" && s.role !== "pengguna") {
+    throw new Error("Khusus administrator");
+  }
   return s;
 }
