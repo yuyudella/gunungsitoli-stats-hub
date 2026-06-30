@@ -29,6 +29,9 @@ export interface DashboardData {
     terlambat: number;
     jumlahPetugas: number;
     jumlahWilayah: number;
+    wilayahSelesai: number;
+    wilayahTerlambat: number;
+    progressRata: number;
     syncTerakhir: string | null;
   };
   kegiatan: DashboardKegiatan[];
@@ -150,6 +153,24 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     });
 
   const buckets = list.map((k) => statusBucket(k.status));
+  // Hitung wilayah selesai & wilayah terlambat per kegiatan
+  let wilayahSelesai = 0;
+  let wilayahTerlambat = 0;
+  const now = Date.now();
+  for (const k of kegiatan ?? []) {
+    const rows = (wilayah ?? []).filter((w) => w.spreadsheet_id === k.spreadsheet_id);
+    const deadlineLewat = k.deadline ? new Date(k.deadline).getTime() < now : false;
+    for (const w of rows) {
+      const tw = Number(w.target ?? 0);
+      const rw = Number(w.realisasi ?? 0);
+      const done = tw > 0 && rw >= tw;
+      if (done) wilayahSelesai++;
+      else if (deadlineLewat) wilayahTerlambat++;
+    }
+  }
+  const progressRata = list.length > 0
+    ? Math.round(list.reduce((a, b) => a + b.persentase, 0) / list.length)
+    : 0;
   const kpi = {
     total: list.length,
     berjalan: buckets.filter((b) => b === "berjalan").length,
@@ -157,6 +178,9 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     terlambat: buckets.filter((b) => b === "terlambat").length,
     jumlahPetugas: new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").toLowerCase()).filter(Boolean)).size,
     jumlahWilayah: new Set((wilayah ?? []).map((w) => (w.nama_wilayah ?? "").toLowerCase()).filter(Boolean)).size,
+    wilayahSelesai,
+    wilayahTerlambat,
+    progressRata,
     syncTerakhir: state?.last_run_at ?? null,
   };
 
