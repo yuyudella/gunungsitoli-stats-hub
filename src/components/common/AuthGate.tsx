@@ -48,7 +48,7 @@ export function AuthGate({ children, adminOnly }: AuthGateProps) {
         </span>
         <h2 className="mt-4 text-lg font-semibold">Khusus Administrator</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Akun Anda tidak memiliki akses ke halaman ini.
+          Akun Viewer tidak memiliki akses ke halaman ini. Silakan masuk sebagai administrator.
         </p>
       </div>
     );
