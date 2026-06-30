@@ -1,15 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import {
   ArrowLeft, ClipboardList, Inbox, MapPin, Users, Target, TrendingUp,
-  CalendarClock, Activity, RefreshCw, AlertCircle,
+  CalendarClock, Activity, RefreshCw, AlertCircle, CheckCircle2, AlertTriangle,
+  Sparkles, History, Trophy, Flame, MinusCircle,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
-import { TargetRealisasiChart, StatusKegiatanChart } from "@/components/dashboard/Charts";
+import { ProgressChart, type ProgressDatum } from "@/components/dashboard/ProgressChart";
+import { StatusKegiatanChart } from "@/components/dashboard/Charts";
 import { EmptyState } from "@/components/common/EmptyState";
 import { getKegiatanDetail } from "@/lib/dashboard.functions";
 import { cn } from "@/lib/utils";
@@ -74,11 +77,43 @@ function KegiatanDetailPage() {
     const t = Number(w.target ?? 0);
     const r = Number(w.realisasi ?? 0);
     const pct = t > 0 ? Math.min(100, Math.round((r / t) * 100)) : 0;
-    const status = t > 0 && r >= t ? "Selesai" : r > 0 ? "Berjalan" : "Belum mulai";
+    const status =
+      t > 0 && r >= t ? "Selesai" : r > 0 ? "Berjalan" : "Belum Dimulai";
     return { ...w, _pct: pct, _status: status, _target: t, _realisasi: r };
   });
   const petugasAgg = aggregatePetugas(petugas);
-  const statusDist = countStatus(wilayahWithStatus.map((w) => w._status));
+  const statusDist = countStatus(wilayahWithStatus.map((w) => w._status), k.deadline);
+
+  const wilayahData: ProgressDatum[] = wilayahWithStatus.map((w) => ({
+    nama: w.nama_wilayah ?? "—",
+    target: w._target,
+    realisasi: w._realisasi,
+    pct: w._pct,
+    status: w._status,
+  }));
+  const petugasData: ProgressDatum[] = petugasAgg.map((p) => ({
+    nama: p.nama,
+    target: p.target,
+    realisasi: p.realisasi,
+    pct: p.pct,
+    status: p.status,
+  }));
+
+  const sisaTarget = Math.max(0, k.target - k.realisasi);
+  const deadlineDays = k.deadline
+    ? Math.ceil((new Date(k.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+    : null;
+  const insights = buildInsights({
+    persentase: k.persentase,
+    status: k.status,
+    wilayah: wilayahWithStatus,
+    petugas: petugasAgg,
+    deadlineDays,
+  });
+
+  const sortedWilayah = [...wilayahData].sort((a, b) => b.pct - a.pct);
+  const wilayahTerbaik = sortedWilayah.slice(0, 10);
+  const wilayahPerhatian = [...wilayahData].sort((a, b) => a.pct - b.pct).slice(0, 10);
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -100,15 +135,18 @@ function KegiatanDetailPage() {
           <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Level: {level}</span>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-          <Kpi icon={MapPin} label={`Jumlah ${level}`} value={k.jumlah_wilayah.toLocaleString("id-ID")} />
-          <Kpi icon={Users} label="Jumlah Petugas" value={k.jumlah_petugas.toLocaleString("id-ID")} />
+          <Kpi icon={Activity} label="Progress" value={k.has_target ? `${k.persentase}%` : "—"} />
           <Kpi icon={Target} label="Target" value={k.has_target ? k.target.toLocaleString("id-ID") : "—"} />
           <Kpi icon={TrendingUp} label="Realisasi" value={k.realisasi.toLocaleString("id-ID")} />
-          <Kpi icon={Activity} label="Progress" value={k.has_target ? `${k.persentase}%` : "—"} />
-          <Kpi icon={Activity} label="Status" value={k.status} />
+          <Kpi icon={MinusCircle} label="Sisa Target" value={k.has_target ? sisaTarget.toLocaleString("id-ID") : "—"} />
+          <Kpi icon={MapPin} label={`Jumlah ${level}`} value={k.jumlah_wilayah.toLocaleString("id-ID")} />
+          <Kpi icon={Users} label="Jumlah Petugas" value={k.jumlah_petugas.toLocaleString("id-ID")} />
           <Kpi icon={CalendarClock} label="Deadline" value={k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
+          <Kpi icon={History} label="Last Update" value={k.last_update ? new Date(k.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
         </div>
       </section>
+
+      <InsightPanel items={insights} />
 
       <Tabs defaultValue="overview" className="w-full">
         <TabsList className="h-10">
@@ -131,40 +169,44 @@ function KegiatanDetailPage() {
               <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-muted">
                 <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent transition-[width]" style={{ width: `${k.has_target ? k.persentase : 0}%` }} />
               </div>
-              {wilayahWithStatus.length > 0 && (
-                <div className="mt-6 h-64">
-                  <TargetRealisasiChart
-                    labels={wilayahWithStatus.slice(0, 12).map((w) => w.nama_wilayah ?? "—")}
-                    target={wilayahWithStatus.slice(0, 12).map((w) => w._target)}
-                    realisasi={wilayahWithStatus.slice(0, 12).map((w) => w._realisasi)}
-                  />
-                </div>
-              )}
+              <div className="mt-6 h-80">
+                <ProgressChart data={wilayahData} title={`Progress per ${level}`} maxItems={15} />
+              </div>
             </section>
             <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
               <h3 className="text-sm font-semibold text-foreground">Distribusi Status {level}</h3>
               <div className="mt-3 h-64">
-                {statusDist.values.some((v) => v > 0) ? (
+                {statusDist.allSame ? (
+                  <div className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">
+                    {statusDist.allSame === "Selesai"
+                      ? `Seluruh ${level.toLowerCase()} telah selesai.`
+                      : `Seluruh ${level.toLowerCase()} berstatus ${statusDist.allSame}.`}
+                  </div>
+                ) : statusDist.values.some((v) => v > 0) ? (
                   <StatusKegiatanChart labels={statusDist.labels} values={statusDist.values} />
                 ) : (
-                  <p className="text-sm text-muted-foreground">Belum ada data.</p>
+                  <EmptyStateMini text="Belum ada data untuk divisualisasikan." />
                 )}
               </div>
             </section>
           </div>
 
-          {petugasAgg.length > 0 && (
-            <section className="rounded-2xl border border-border bg-card p-5 shadow-soft">
-              <h3 className="text-sm font-semibold text-foreground">Progress per Petugas (Top 12)</h3>
-              <div className="mt-3 h-64">
-                <TargetRealisasiChart
-                  labels={petugasAgg.slice(0, 12).map((p) => p.nama)}
-                  target={petugasAgg.slice(0, 12).map((p) => p.target)}
-                  realisasi={petugasAgg.slice(0, 12).map((p) => p.realisasi)}
-                />
-              </div>
-            </section>
-          )}
+          <PetugasRanking data={petugasData} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <RankingPanel
+              title={`${level} Terbaik`}
+              icon={<Trophy className="h-4 w-4 text-success" />}
+              items={wilayahTerbaik}
+              tone="success"
+            />
+            <RankingPanel
+              title={`${level} Perlu Perhatian`}
+              icon={<AlertTriangle className="h-4 w-4 text-destructive" />}
+              items={wilayahPerhatian}
+              tone="destructive"
+            />
+          </div>
         </TabsContent>
 
         <TabsContent value="wilayah">
