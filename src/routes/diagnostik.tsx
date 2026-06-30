@@ -27,7 +27,7 @@ export const Route = createFileRoute("/diagnostik")({
 
 function DiagnostikPage() {
   return (
-    <AuthGate adminOnly>
+    <AuthGate>
       <DiagnostikInner />
     </AuthGate>
   );
