@@ -24,13 +24,13 @@ export interface ProgressDatum {
   status: string;
 }
 
-// Status colors — sesuai spek: Selesai hijau, Berjalan biru, Belum Dimulai kuning, Terlambat merah
+// Palet resmi SIMOBPS — Hijau Selesai · Oranye Berjalan · Merah Terlambat · Abu Belum Dimulai
 const STATUS_COLOR: Record<string, string> = {
   selesai: "#16a34a",
-  berjalan: "#2563eb",
-  "sedang berjalan": "#2563eb",
-  "belum dimulai": "#eab308",
-  "belum mulai": "#eab308",
+  berjalan: "#F59E0B",
+  "sedang berjalan": "#F59E0B",
+  "belum dimulai": "#94a3b8",
+  "belum mulai": "#94a3b8",
   terlambat: "#dc2626",
 };
 function colorFor(status: string) {

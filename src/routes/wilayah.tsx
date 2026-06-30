@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Inbox, Map, MapPin, Search } from "lucide-react";
+import { Inbox, Map as MapIcon, MapPin, Search, Users, ClipboardList, Layers } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
+import { Pagination } from "@/components/common/Pagination";
+import { Skeleton } from "@/components/ui/skeleton";
+import { statusTone } from "@/components/dashboard/KegiatanCard";
 import { getWilayahAggregate } from "@/lib/wilayah.functions";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/wilayah")({
   head: () => ({
@@ -16,12 +20,26 @@ export const Route = createFileRoute("/wilayah")({
   component: WilayahPage,
 });
 
+const PAGE_SIZE = 25;
+
 function WilayahPage() {
-  const { data } = useQuery({ queryKey: ["wilayah-agg"], queryFn: () => getWilayahAggregate() });
+  const { data, isLoading } = useQuery({ queryKey: ["wilayah-agg"], queryFn: () => getWilayahAggregate() });
   const all = data ?? [];
   const [q, setQ] = useState("");
   const [level, setLevel] = useState("");
+  const [page, setPage] = useState(1);
   const levels = useMemo(() => Array.from(new Set(all.map((w) => w.level))).sort(), [all]);
+  const summary = useMemo(() => {
+    const byLevel = new Map<string, number>();
+    for (const w of all) byLevel.set(w.level, (byLevel.get(w.level) ?? 0) + 1);
+    return {
+      total: all.length,
+      desa: byLevel.get("Desa") ?? 0,
+      kecamatan: byLevel.get("Kecamatan") ?? 0,
+      kelurahan: byLevel.get("Kelurahan") ?? 0,
+      sls: byLevel.get("SLS") ?? 0,
+    };
+  }, [all]);
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return all.filter((w) => {
@@ -30,22 +48,36 @@ function WilayahPage() {
       return true;
     });
   }, [all, q, level]);
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const current = list.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
   return (
     <div className="animate-fade-up">
       <PageHeader
         title="Monitoring Wilayah"
         description={`${list.length} wilayah ditemukan`}
-        icon={<Map className="h-5 w-5" />}
+        icon={<MapIcon className="h-4 w-4" />}
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 shadow-soft">
+
+      {/* Ringkasan kecil */}
+      <section className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <SummaryCard icon={Layers} label="Total Wilayah" value={summary.total} />
+        <SummaryCard icon={MapPin} label="Desa" value={summary.desa} />
+        <SummaryCard icon={MapIcon} label="Kecamatan" value={summary.kecamatan} />
+        <SummaryCard icon={ClipboardList} label="SLS" value={summary.sls} />
+      </section>
+
+      {/* Filter bar */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-2.5 shadow-soft">
         <div className="relative w-full max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari wilayah… (mis. gunung, hilina, 001)"
+            onChange={(e) => { setQ(e.target.value); setPage(1); }}
+            placeholder="Cari wilayah…"
             list="wilayah-all"
-            className="h-9 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm outline-none focus:border-ring"
+            className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-2 text-xs outline-none focus:border-ring"
           />
           <datalist id="wilayah-all">
             {all.map((w) => <option key={`${w.level}-${w.nama}`} value={w.nama} />)}
@@ -53,46 +85,88 @@ function WilayahPage() {
         </div>
         <select
           value={level}
-          onChange={(e) => setLevel(e.target.value)}
-          className="h-9 rounded-lg border border-input bg-background px-2 text-xs outline-none focus:border-ring"
+          onChange={(e) => { setLevel(e.target.value); setPage(1); }}
+          className="h-8 rounded-lg border border-input bg-background px-2 text-xs outline-none focus:border-ring"
         >
-          <option value="">Level Wilayah: Semua</option>
+          <option value="">Semua Level</option>
           {levels.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
+        <span className="ml-auto text-xs text-muted-foreground">
+          Menampilkan <strong className="text-foreground">{current.length}</strong> dari {list.length}
+        </span>
       </div>
-      {list.length === 0 ? (
+
+      {isLoading ? (
+        <div className="space-y-2 rounded-xl border border-border bg-card p-3 shadow-soft">
+          {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}
+        </div>
+      ) : list.length === 0 ? (
         <EmptyState icon={Inbox} title="Belum ada data wilayah" description="Jalankan sinkronisasi terlebih dahulu." />
       ) : (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((w) => (
-          <div key={`${w.level}-${w.nama}`} className="rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-soft-lg">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">{w.level}</p>
-                <h3 className="mt-1 truncate text-base font-semibold">{w.nama}</h3>
-              </div>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                <MapPin className="h-5 w-5" />
-              </span>
-            </div>
-            <div className="mt-4">
-              <div className="flex items-baseline justify-between text-xs">
-                <span className="text-muted-foreground">Progres</span>
-                <span className="text-2xl font-bold text-foreground">{w.progres}%</span>
-              </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent" style={{ width: `${w.progres}%` }} />
-              </div>
-              <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
-                <span>Realisasi <span className="font-semibold text-foreground">{w.realisasi.toLocaleString("id-ID")}</span></span>
-                <span>Target <span className="font-semibold text-foreground">{w.target.toLocaleString("id-ID")}</span></span>
-              </div>
-              <p className="mt-2 text-[10px] text-muted-foreground">{w.jumlah_kegiatan} kegiatan</p>
-            </div>
-          </div>
-        ))}
-      </div>
+        <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
+          <table className="w-full min-w-[900px] text-xs">
+            <thead className="bg-muted/40 text-[10px] uppercase tracking-wide text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 text-left">Nama Wilayah</th>
+                <th className="px-3 py-2 text-left">Level</th>
+                <th className="px-3 py-2 text-right">Kegiatan</th>
+                <th className="px-3 py-2 text-left">Progress</th>
+                <th className="px-3 py-2 text-left">Status</th>
+                <th className="px-3 py-2 text-right">Petugas</th>
+                <th className="px-3 py-2 text-left">Last Update</th>
+              </tr>
+            </thead>
+            <tbody>
+              {current.map((w) => (
+                <tr key={`${w.level}-${w.nama}`} className="border-t border-border hover:bg-muted/30">
+                  <td className="px-3 py-2 font-medium text-foreground">{w.nama}</td>
+                  <td className="px-3 py-2">
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{w.level}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">{w.jumlah_kegiatan}</td>
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${w.progres}%` }} />
+                      </div>
+                      <span className="w-9 text-[11px] font-semibold tabular-nums">{w.progres}%</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(w.status))}>{w.status}</span>
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    <span className="inline-flex items-center gap-1"><Users className="h-3 w-3 text-muted-foreground" />{w.jumlah_petugas}</span>
+                  </td>
+                  <td className="px-3 py-2 text-[11px] text-muted-foreground">
+                    {w.last_update ? new Date(w.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
+
+      <Pagination page={safePage} totalPages={totalPages} onChange={setPage} />
+    </div>
+  );
+}
+
+function SummaryCard({ icon: Icon, label, value }: {
+  icon: typeof Layers; label: string; value: number;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card px-3 py-2.5 shadow-soft">
+      <div className="flex items-center gap-2">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/10 text-primary">
+          <Icon className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="text-lg font-bold leading-tight tabular-nums">{value.toLocaleString("id-ID")}</p>
+        </div>
+      </div>
     </div>
   );
 }

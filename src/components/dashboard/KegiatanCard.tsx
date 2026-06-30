@@ -7,9 +7,10 @@ export function statusTone(status: string) {
   const s = status.toLowerCase();
   if (s === "selesai") return "bg-success/15 text-success border-success/30";
   if (s === "terlambat") return "bg-destructive/15 text-destructive border-destructive/30";
-  if (s === "berjalan" || s === "sedang berjalan") return "bg-accent/15 text-accent border-accent/30";
-  if (s === "monitoring") return "bg-primary/10 text-primary border-primary/30";
-  if (s === "perencanaan" || s === "belum dimulai") return "bg-warning/20 text-warning-foreground border-warning/40";
+  if (s === "berjalan" || s === "sedang berjalan" || s === "monitoring")
+    return "bg-primary/15 text-primary border-primary/30";
+  if (s === "perencanaan" || s === "belum dimulai" || s === "belum mulai")
+    return "bg-muted text-muted-foreground border-border";
   return "bg-muted text-muted-foreground border-border";
 }
 
