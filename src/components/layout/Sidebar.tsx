@@ -138,7 +138,7 @@ function SidebarLink({
         onClick={onClick}
         title={collapsed ? label : undefined}
         className={cn(
-          "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+          "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
           active
             ? "bg-primary text-primary-foreground shadow-soft"
             : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground",
