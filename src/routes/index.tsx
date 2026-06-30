@@ -232,3 +232,22 @@ function RecentKegiatanRow({ k }: { k: DashboardKegiatan }) {
     </li>
   );
 }
+
+function RingkasanItem({
+  label, value, tone, small,
+}: {
+  label: string; value: string; tone: "primary" | "success" | "destructive" | "accent" | "muted"; small?: boolean;
+}) {
+  const toneCls =
+    tone === "success" ? "text-success"
+    : tone === "destructive" ? "text-destructive"
+    : tone === "accent" ? "text-accent"
+    : tone === "muted" ? "text-muted-foreground"
+    : "text-primary";
+  return (
+    <div className="rounded-xl border border-border bg-muted/30 p-3">
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className={cn("mt-1.5 font-bold tabular-nums", small ? "text-sm" : "text-xl", toneCls)}>{value}</p>
+    </div>
+  );
+}
