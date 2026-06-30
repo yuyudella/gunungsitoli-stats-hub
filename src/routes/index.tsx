@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  Calendar,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -9,16 +10,18 @@ import {
   MapPin,
   RefreshCcw,
   Users,
+  User,
   ArrowRight,
   TrendingUp,
 } from "lucide-react";
 import { KpiCard } from "@/components/dashboard/KpiCard";
-import { KegiatanCard } from "@/components/dashboard/KegiatanCard";
+import { statusTone } from "@/components/dashboard/KegiatanCard";
 import { StatusKegiatanChart, TargetRealisasiChart } from "@/components/dashboard/Charts";
 import { PageHeader } from "@/components/common/PageHeader";
-import { CardSkeleton, KpiSkeleton } from "@/components/common/Skeletons";
+import { KpiSkeleton } from "@/components/common/Skeletons";
 import { EmptyState } from "@/components/common/EmptyState";
-import { getDashboardData } from "@/lib/dashboard.functions";
+import { getDashboardData, type DashboardKegiatan } from "@/lib/dashboard.functions";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -39,7 +42,13 @@ function DashboardPage() {
   });
 
   const list = data?.kegiatan ?? [];
-  const highlights = list.slice(0, 4);
+  const recent = [...list]
+    .sort((a, b) => {
+      const ta = a.last_update ? new Date(a.last_update).getTime() : 0;
+      const tb = b.last_update ? new Date(b.last_update).getTime() : 0;
+      return tb - ta;
+    })
+    .slice(0, 5);
   const kpi = data?.kpi;
   const syncLabel = kpi?.syncTerakhir
     ? new Date(kpi.syncTerakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
@@ -110,7 +119,7 @@ function DashboardPage() {
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold">Kegiatan Terbaru</h2>
-            <p className="text-xs text-muted-foreground">Empat kegiatan dengan aktivitas terbaru</p>
+            <p className="text-xs text-muted-foreground">5 kegiatan dengan update terbaru</p>
           </div>
           <Link
             to="/kegiatan"
@@ -120,23 +129,87 @@ function DashboardPage() {
           </Link>
         </div>
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2">
-            <CardSkeleton /><CardSkeleton /><CardSkeleton /><CardSkeleton />
+          <div className="space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="skeleton h-24 w-full rounded-2xl" />
+            ))}
           </div>
-        ) : highlights.length === 0 ? (
+        ) : recent.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
             title="Belum ada kegiatan"
             description="Jalankan sinkronisasi pada halaman Diagnostik untuk mengambil data dari Google Drive."
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {highlights.map((k) => (
-              <KegiatanCard key={k.id} k={k} />
-            ))}
-          </div>
+          <>
+            <ul className="space-y-3">
+              {recent.map((k) => (
+                <RecentKegiatanRow key={k.id} k={k} />
+              ))}
+            </ul>
+            <div className="mt-4 flex justify-center">
+              <Link
+                to="/kegiatan"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-primary shadow-soft transition hover:bg-secondary"
+              >
+                Lihat Semua Kegiatan <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </>
         )}
       </section>
     </div>
+  );
+}
+
+function RecentKegiatanRow({ k }: { k: DashboardKegiatan }) {
+  const level = k.level_wilayah || "Wilayah";
+  const pct = k.has_target ? k.persentase : 0;
+  return (
+    <li className="rounded-2xl border border-border bg-card p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-soft-lg">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate text-sm font-semibold text-foreground">{k.nama}</h3>
+            <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(k.status))}>
+              {k.status}
+            </span>
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1"><User className="h-3 w-3" />{k.penanggung_jawab}</span>
+            <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{k.jumlah_wilayah} {level}</span>
+            <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" />{k.jumlah_petugas} petugas</span>
+            {k.deadline && (
+              <span className="inline-flex items-center gap-1"><Calendar className="h-3 w-3" />{new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</span>
+            )}
+            {k.last_update && (
+              <span className="hidden sm:inline-flex items-center gap-1 text-muted-foreground">
+                · Update {new Date(k.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short" })}
+              </span>
+            )}
+          </p>
+        </div>
+        <Link
+          to="/kegiatan/$id"
+          params={{ id: k.id }}
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
+        >
+          Lihat Detail <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-primary to-primary/70 transition-[width] duration-700"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="flex items-baseline gap-3 text-[11px] text-muted-foreground tabular-nums">
+          <span>Realisasi <span className="font-semibold text-foreground">{k.realisasi.toLocaleString("id-ID")}</span></span>
+          <span>Target <span className="font-semibold text-foreground">{k.has_target ? k.target.toLocaleString("id-ID") : "—"}</span></span>
+          <span className="font-semibold text-foreground">{k.has_target ? `${k.persentase}%` : "—"}</span>
+        </div>
+      </div>
+    </li>
   );
 }
