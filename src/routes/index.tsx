@@ -13,6 +13,7 @@ import {
   User,
   ArrowRight,
   TrendingUp,
+  Gauge,
 } from "lucide-react";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
@@ -114,6 +115,24 @@ function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {kpi && (
+        <section className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-soft">
+          <div className="flex items-center gap-2">
+            <Gauge className="h-4 w-4 text-primary" />
+            <h2 className="text-base font-semibold">Ringkasan Monitoring</h2>
+          </div>
+          <p className="text-xs text-muted-foreground">Indikator cepat untuk pimpinan</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <RingkasanItem label="Kegiatan Aktif" value={kpi.total.toLocaleString("id-ID")} tone="primary" />
+            <RingkasanItem label="Wilayah Selesai" value={kpi.wilayahSelesai.toLocaleString("id-ID")} tone="success" />
+            <RingkasanItem label="Wilayah Terlambat" value={kpi.wilayahTerlambat.toLocaleString("id-ID")} tone="destructive" />
+            <RingkasanItem label="Petugas Aktif" value={kpi.jumlahPetugas.toLocaleString("id-ID")} tone="accent" />
+            <RingkasanItem label="Progress Rata-rata" value={`${kpi.progressRata}%`} tone="primary" />
+            <RingkasanItem label="Sinkronisasi" value={syncLabel} tone="muted" small />
+          </div>
+        </section>
+      )}
 
       <section className="mt-6">
         <div className="mb-3 flex items-center justify-between">
