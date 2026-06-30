@@ -110,7 +110,7 @@ export function GlobalSearch() {
 
   return (
     <div ref={wrapRef} className="relative ml-auto hidden max-w-md flex-1 md:block">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <input
         value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
@@ -124,10 +124,10 @@ export function GlobalSearch() {
           } else if (e.key === "Escape") setOpen(false);
         }}
         placeholder="Cari kegiatan, PJ, petugas, wilayah, tahun…"
-        className="h-9 w-full rounded-lg border border-input bg-muted/40 pl-8 pr-3 text-xs outline-none transition focus:border-ring focus:bg-background focus:shadow-soft"
+        className="h-10 w-full rounded-lg border border-input bg-muted/40 pl-9 pr-3 text-sm outline-none transition focus:border-ring focus:bg-background focus:shadow-soft"
       />
       {open && q.trim() !== "" && (
-        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-40 max-h-[60vh] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-xs shadow-soft-lg">
+        <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-40 max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-popover p-2 text-sm shadow-soft-lg">
           {hits.length === 0 ? (
             <div className="px-3 py-4 text-center text-muted-foreground">Tidak ada hasil untuk "{q}".</div>
           ) : (

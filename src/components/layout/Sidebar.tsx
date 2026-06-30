@@ -26,37 +26,37 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
     <aside
       className={cn(
         "flex h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-300",
-        collapsed ? "w-[64px]" : "w-[220px]",
+        collapsed ? "w-[68px]" : "w-[240px]",
       )}
     >
       <div className="flex h-14 items-center gap-2.5 border-b border-sidebar-border px-3">
-        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-soft">
-          <BarChart3 className="h-4 w-4" />
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-soft">
+          <BarChart3 className="h-[18px] w-[18px]" />
         </div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-bold tracking-tight">SIMOBPS</p>
-            <p className="truncate text-[10px] text-muted-foreground">BPS Kota Gunungsitoli</p>
+            <p className="truncate text-sm font-bold tracking-tight">SIMOBPS</p>
+            <p className="truncate text-[11px] text-muted-foreground">BPS Kota Gunungsitoli</p>
           </div>
         )}
         <button
           type="button"
           onClick={onToggle}
-          className="hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground md:grid"
+          className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-sidebar-accent hover:text-foreground md:grid"
           aria-label="Toggle sidebar"
         >
           <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-2.5">
+      <nav className="flex-1 overflow-y-auto p-3">
         <SidebarGroup label="Menu" collapsed={collapsed}>
           {mainItems.map((item) => (
             <SidebarLink
               key={item.to}
               to={item.to}
               label={item.label}
-              icon={<item.icon className="h-4 w-4" />}
+              icon={<item.icon className="h-[18px] w-[18px]" />}
               active={isActive(pathname, item.to)}
               collapsed={collapsed}
               onClick={onNavigate}
@@ -71,7 +71,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
                 key={item.to}
                 to={item.to}
                 label={item.label}
-              icon={<item.icon className="h-4 w-4" />}
+                icon={<item.icon className="h-[18px] w-[18px]" />}
                 active={isActive(pathname, item.to)}
                 collapsed={collapsed}
                 onClick={onNavigate}
@@ -81,7 +81,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
         )}
       </nav>
 
-      <div className={cn("border-t border-sidebar-border p-3 text-[10px] text-muted-foreground", collapsed && "text-center")}>
+      <div className={cn("border-t border-sidebar-border p-3 text-[11px] text-muted-foreground", collapsed && "text-center")}>
         {collapsed ? "v1.0" : "SIMOBPS · v1.0"}
       </div>
     </aside>
@@ -107,7 +107,7 @@ function SidebarGroup({
   return (
     <div className={className}>
       {!collapsed && (
-        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
           {label}
         </p>
       )}
@@ -138,11 +138,11 @@ function SidebarLink({
         onClick={onClick}
         title={collapsed ? label : undefined}
         className={cn(
-          "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
+          "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-colors",
           active
             ? "bg-primary text-primary-foreground shadow-soft"
             : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground",
-          collapsed && "justify-center px-2",
+          collapsed && "justify-center px-2.5",
         )}
       >
         <span className={cn("shrink-0", active ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground")}>
