@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -25,7 +25,6 @@ import { getAnalysisData, type AnalysisData } from "@/lib/analysis.functions";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
-type Mode = "kegiatan" | "wilayah" | "petugas";
 const MAX_ITEMS = 10;
 
 /* -------- Multi Select -------- */
@@ -135,12 +134,14 @@ function SingleSelect({
   value,
   onChange,
   allLabel = "Semua",
+  placeholder,
 }: {
   label: string;
   options: string[];
   value: string;
   onChange: (v: string) => void;
   allLabel?: string;
+  placeholder?: string;
 }) {
   return (
     <div className="min-w-0 flex-1">
@@ -149,7 +150,7 @@ function SingleSelect({
       </label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="h-9 text-sm">
-          <SelectValue />
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="__all__">{allLabel}</SelectItem>
@@ -173,129 +174,101 @@ export function AnalysisChart() {
     staleTime: 60_000,
   });
 
-  const [mode, setMode] = useState<Mode>("kegiatan");
-
-  // Filters
-  const [kegSingle, setKegSingle] = useState<string>("__all__"); // kegiatan mode
-  const [kegSingleId, setKegSingleId] = useState<string>("__all__"); // wilayah/petugas mode
+  // Filters — hanya tiga: Kegiatan (single), Wilayah (multi), Petugas (multi)
+  const [kegSingle, setKegSingle] = useState<string>("__all__");
   const [selWilayah, setSelWilayah] = useState<string[]>([]);
   const [selPetugas, setSelPetugas] = useState<string[]>([]);
-  const [wilLevel, setWilLevel] = useState<string>("__auto__");
-  const [wilSingle, setWilSingle] = useState<string>("__all__");
 
-  const bars = useMemo(() => computeBars({
-    data, mode, kegSingle, kegSingleId, selWilayah, selPetugas, wilLevel, wilSingle,
-  }), [data, mode, kegSingle, kegSingleId, selWilayah, selPetugas, wilLevel, wilSingle]);
+  // Reset otomatis Wilayah & Petugas saat Kegiatan berubah
+  useEffect(() => {
+    setSelWilayah([]);
+    setSelPetugas([]);
+  }, [kegSingle]);
+
+  // Opsi Wilayah — hanya wilayah yang dipakai kegiatan terpilih
+  const wilayahOptions = useMemo(() => {
+    if (!data) return [];
+    const rows = kegSingle === "__all__"
+      ? data.wilayahRows
+      : data.wilayahRows.filter((r) => r.kegiatan_nama === kegSingle);
+    return Array.from(new Set(rows.map((r) => r.wilayah))).sort();
+  }, [data, kegSingle]);
+
+  // Opsi Petugas — dipersempit oleh Kegiatan lalu oleh Wilayah
+  const petugasOptions = useMemo(() => {
+    if (!data) return [];
+    let rows = data.petugasRows;
+    if (kegSingle !== "__all__") rows = rows.filter((r) => r.kegiatan_nama === kegSingle);
+    if (selWilayah.length) {
+      rows = rows.filter((r) =>
+        selWilayah.some((w) => r.wilayah_tugas.toLowerCase().includes(w.toLowerCase())),
+      );
+    }
+    return Array.from(new Set(rows.map((r) => r.petugas))).sort();
+  }, [data, kegSingle, selWilayah]);
+
+  // Bersihkan pilihan yang tidak lagi valid ketika opsi menyempit
+  useEffect(() => {
+    setSelWilayah((prev) => prev.filter((v) => wilayahOptions.includes(v)));
+  }, [wilayahOptions]);
+  useEffect(() => {
+    setSelPetugas((prev) => prev.filter((v) => petugasOptions.includes(v)));
+  }, [petugasOptions]);
+
+  const bars = useMemo(
+    () => computeBars({ data, kegSingle, selWilayah, selPetugas }),
+    [data, kegSingle, selWilayah, selPetugas],
+  );
 
   const onClickBar = (index: number) => {
     const b = bars.items[index];
     if (!b) return;
-    if (mode === "kegiatan") {
-      // klik wilayah → Monitoring Wilayah dengan filter
-      navigate({ to: "/wilayah", search: { q: b.label } as never });
-    } else if (mode === "wilayah") {
-      // klik kegiatan → Detail Kegiatan
+    if (kegSingle === "__all__") {
       if (b.kegiatan_id) navigate({ to: "/kegiatan/$id", params: { id: b.kegiatan_id } });
-    } else if (mode === "petugas") {
-      if (selPetugas.length === 1 && b.kegiatan_id) {
-        navigate({ to: "/kegiatan/$id", params: { id: b.kegiatan_id } });
-      } else {
-        // Filter ke satu petugas → grafik akan berubah otomatis
-        setSelPetugas([b.label]);
-      }
+    } else {
+      navigate({ to: "/wilayah", search: { q: b.label } as never });
     }
   };
 
   return (
     <section className="rounded-xl border border-border bg-card p-5 shadow-soft">
       {/* Header */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-[18px] font-semibold leading-tight">Grafik Analisis Interaktif</h2>
-          <p className="text-xs text-muted-foreground">
-            Analisis realisasi berdasarkan kegiatan, wilayah, atau petugas.
-          </p>
-        </div>
-        <ModeSwitch mode={mode} onChange={setMode} />
+      <div className="mb-4">
+        <h2 className="text-[18px] font-semibold leading-tight">Grafik Analisis Interaktif</h2>
+        <p className="text-xs text-muted-foreground">
+          Pilih kegiatan untuk mempersempit wilayah dan petugas secara otomatis.
+        </p>
       </div>
 
-      {/* Filters (kontekstual) */}
+      {/* Filters dinamis — 3 dropdown */}
       <div className="mb-4 flex flex-col gap-3 rounded-lg border border-border/60 bg-muted/30 p-3 sm:flex-row sm:flex-wrap">
-        {mode === "kegiatan" && (
-          <>
-            <SingleSelect
-              label="Kegiatan"
-              options={(data?.kegiatan ?? []).map((k) => k.nama)}
-              value={kegSingle}
-              onChange={setKegSingle}
-              allLabel="Semua Kegiatan"
-            />
-            <MultiSelect
-              label="Wilayah"
-              options={data?.facets.wilayah ?? []}
-              value={selWilayah}
-              onChange={setSelWilayah}
-              placeholder="Semua Wilayah"
-            />
-            <MultiSelect
-              label="Petugas"
-              options={data?.facets.petugas ?? []}
-              value={selPetugas}
-              onChange={setSelPetugas}
-              placeholder="Semua Petugas"
-            />
-          </>
-        )}
-        {mode === "wilayah" && (
-          <>
-            <SingleSelect
-              label="Level Wilayah"
-              options={data?.facets.levels ?? []}
-              value={wilLevel}
-              onChange={setWilLevel}
-              allLabel="Otomatis"
-            />
-            <SingleSelect
-              label="Wilayah"
-              options={wilOptionsByLevel(data, wilLevel)}
-              value={wilSingle}
-              onChange={setWilSingle}
-              allLabel="Semua Wilayah"
-            />
-            <MultiSelect
-              label="Petugas (opsional)"
-              options={data?.facets.petugas ?? []}
-              value={selPetugas}
-              onChange={setSelPetugas}
-              placeholder="Semua Petugas"
-            />
-          </>
-        )}
-        {mode === "petugas" && (
-          <>
-            <MultiSelect
-              label="Petugas"
-              options={data?.facets.petugas ?? []}
-              value={selPetugas}
-              onChange={setSelPetugas}
-              placeholder="Semua Petugas"
-            />
-            <SingleSelect
-              label="Kegiatan"
-              options={(data?.kegiatan ?? []).map((k) => k.nama)}
-              value={kegSingleId}
-              onChange={setKegSingleId}
-              allLabel="Semua Kegiatan"
-            />
-            <MultiSelect
-              label="Wilayah (opsional)"
-              options={data?.facets.wilayah ?? []}
-              value={selWilayah}
-              onChange={setSelWilayah}
-              placeholder="Semua Wilayah"
-            />
-          </>
-        )}
+        <SingleSelect
+          label="Kegiatan"
+          options={(data?.kegiatan ?? []).map((k) => k.nama)}
+          value={kegSingle}
+          onChange={setKegSingle}
+          allLabel="Semua Kegiatan"
+        />
+        <MultiSelect
+          label="Wilayah"
+          options={wilayahOptions}
+          value={selWilayah}
+          onChange={setSelWilayah}
+          placeholder={kegSingle === "__all__" ? "Semua Wilayah" : "Wilayah pada kegiatan"}
+        />
+        <MultiSelect
+          label="Petugas"
+          options={petugasOptions}
+          value={selPetugas}
+          onChange={setSelPetugas}
+          placeholder={
+            kegSingle === "__all__"
+              ? "Semua Petugas"
+              : selWilayah.length
+                ? "Petugas pada wilayah terpilih"
+                : "Petugas pada kegiatan"
+          }
+        />
       </div>
 
       {/* Chart area */}
@@ -378,7 +351,7 @@ export function AnalysisChart() {
             </div>
             {bars.overflow > 0 && (
               <p className="mt-2 text-right text-[11px] text-muted-foreground">
-                +{bars.overflow} {mode === "petugas" ? "petugas" : mode === "wilayah" ? "kegiatan" : "wilayah"} lainnya tidak ditampilkan
+                +{bars.overflow} {kegSingle === "__all__" ? "kegiatan" : "wilayah"} lainnya tidak ditampilkan
               </p>
             )}
           </>
@@ -392,33 +365,6 @@ function trim(s: string) {
   return s.length > 34 ? s.slice(0, 32) + "…" : s;
 }
 
-function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  const items: { key: Mode; label: string }[] = [
-    { key: "kegiatan", label: "Kegiatan" },
-    { key: "wilayah", label: "Wilayah" },
-    { key: "petugas", label: "Petugas" },
-  ];
-  return (
-    <div className="inline-flex rounded-lg border border-border bg-background p-0.5 text-xs">
-      {items.map((it) => (
-        <button
-          key={it.key}
-          type="button"
-          onClick={() => onChange(it.key)}
-          className={cn(
-            "rounded-md px-3 py-1.5 font-semibold transition",
-            mode === it.key
-              ? "bg-primary text-primary-foreground shadow-soft"
-              : "text-muted-foreground hover:bg-muted",
-          )}
-        >
-          {it.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function EmptyChart() {
   return (
     <div className="flex h-[320px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-muted/20 text-center">
@@ -429,12 +375,6 @@ function EmptyChart() {
       <p className="text-xs text-muted-foreground">Ubah atau atur ulang filter untuk melihat grafik.</p>
     </div>
   );
-}
-
-function wilOptionsByLevel(data: AnalysisData | undefined, level: string): string[] {
-  if (!data) return [];
-  const rows = level === "__auto__" ? data.wilayahRows : data.wilayahRows.filter((r) => r.level === level);
-  return Array.from(new Set(rows.map((r) => r.wilayah))).sort();
 }
 
 /* -------- Bars computation -------- */
@@ -480,28 +420,30 @@ function aggregate(
 
 function computeBars(args: {
   data: AnalysisData | undefined;
-  mode: Mode;
   kegSingle: string;
-  kegSingleId: string;
   selWilayah: string[];
   selPetugas: string[];
-  wilLevel: string;
-  wilSingle: string;
 }): { items: BarItem[]; overflow: number } {
-  const { data, mode, kegSingle, kegSingleId, selWilayah, selPetugas, wilLevel, wilSingle } = args;
+  const { data, kegSingle, selWilayah, selPetugas } = args;
   if (!data) return { items: [], overflow: 0 };
 
   let items: BarItem[] = [];
 
-  if (mode === "kegiatan") {
-    // Bar per wilayah (dari kegiatan terpilih atau semua)
+  if (kegSingle !== "__all__") {
+    // Kegiatan terpilih → bar per wilayah pada kegiatan itu
     let rows = data.wilayahRows;
-    if (kegSingle !== "__all__") rows = rows.filter((r) => r.kegiatan_nama === kegSingle);
+    rows = rows.filter((r) => r.kegiatan_nama === kegSingle);
     if (selWilayah.length) rows = rows.filter((r) => selWilayah.includes(r.wilayah));
     if (selPetugas.length) {
-      const pRows = data.petugasRows.filter((p) => selPetugas.includes(p.petugas));
+      const pRows = data.petugasRows.filter(
+        (p) => p.kegiatan_nama === kegSingle && selPetugas.includes(p.petugas),
+      );
       const wSet = new Set(pRows.map((p) => p.wilayah_tugas).filter(Boolean));
-      rows = rows.filter((r) => wSet.size === 0 || wSet.has(r.wilayah));
+      rows = rows.filter(
+        (r) =>
+          wSet.size === 0 ||
+          Array.from(wSet).some((wt) => wt.toLowerCase().includes(r.wilayah.toLowerCase())),
+      );
     }
     items = aggregate(
       rows.map((r) => ({
@@ -513,11 +455,10 @@ function computeBars(args: {
         pj: r.penanggung_jawab,
       })),
     ).sort((a, b) => b.pct - a.pct);
-  } else if (mode === "wilayah") {
-    // Bar per kegiatan yang relevan terhadap wilayah/level
+  } else {
+    // Semua kegiatan → bar per kegiatan (aggregate wilayah rows)
     let rows = data.wilayahRows;
-    if (wilLevel !== "__auto__") rows = rows.filter((r) => r.level === wilLevel);
-    if (wilSingle !== "__all__") rows = rows.filter((r) => r.wilayah === wilSingle);
+    if (selWilayah.length) rows = rows.filter((r) => selWilayah.includes(r.wilayah));
     if (selPetugas.length) {
       const kSet = new Set(
         data.petugasRows.filter((p) => selPetugas.includes(p.petugas)).map((p) => p.kegiatan_id),
@@ -535,38 +476,6 @@ function computeBars(args: {
         kegiatan_id: r.kegiatan_id,
       })),
     ).sort((a, b) => b.pct - a.pct);
-  } else {
-    // petugas
-    let rows = data.petugasRows;
-    if (kegSingleId !== "__all__") rows = rows.filter((r) => r.kegiatan_nama === kegSingleId);
-    if (selWilayah.length) rows = rows.filter((r) => selWilayah.some((w) => r.wilayah_tugas.toLowerCase().includes(w.toLowerCase())));
-    if (selPetugas.length) rows = rows.filter((r) => selPetugas.includes(r.petugas));
-
-    if (selPetugas.length === 1) {
-      // grafik kegiatan yang dikerjakan petugas tersebut
-      items = aggregate(
-        rows.map((r) => ({
-          key: r.kegiatan_nama,
-          pct: r.pct,
-          target: r.target,
-          realisasi: r.realisasi,
-          status: r.status,
-          pj: r.penanggung_jawab,
-          kegiatan_id: r.kegiatan_id,
-        })),
-      ).sort((a, b) => b.pct - a.pct);
-    } else {
-      items = aggregate(
-        rows.map((r) => ({
-          key: r.petugas,
-          pct: r.pct,
-          target: r.target,
-          realisasi: r.realisasi,
-          status: r.status,
-          pj: r.penanggung_jawab,
-        })),
-      ).sort((a, b) => b.pct - a.pct);
-    }
   }
 
   const total = items.length;
