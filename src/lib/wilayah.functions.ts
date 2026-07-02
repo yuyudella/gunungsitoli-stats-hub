@@ -11,6 +11,8 @@ export interface WilayahAggregate {
   jumlah_petugas: number;
   status: "Selesai" | "Berjalan" | "Belum Dimulai";
   last_update: string | null;
+  petugas_names: string[];
+  kegiatan_names: string[];
 }
 
 export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
@@ -19,14 +21,17 @@ export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
     const [{ data: spreadsheets }, { data: rows }, { data: kegList }, { data: petugas }] = await Promise.all([
       supabaseAdmin.from("spreadsheets").select("id").neq("status", "archived"),
       supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,target,realisasi,last_update"),
-      supabaseAdmin.from("kegiatan").select("spreadsheet_id,level_wilayah"),
+      supabaseAdmin.from("kegiatan").select("spreadsheet_id,level_wilayah,nama"),
       supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas,wilayah_tugas"),
     ]);
     const active = new Set((spreadsheets ?? []).map((s) => s.id));
     const levelMap = new Map<string, string>(
       (kegList ?? []).map((k) => [k.spreadsheet_id, normalizeLevel(k.level_wilayah)]),
     );
-    const map = new Map<string, WilayahAggregate & { _petugas: Set<string> }>();
+    const namaKegMap = new Map<string, string>(
+      (kegList ?? []).map((k) => [k.spreadsheet_id, k.nama ?? ""]),
+    );
+    const map = new Map<string, WilayahAggregate & { _petugas: Set<string>; _kegiatan: Set<string> }>();
     for (const r of rows ?? []) {
       if (!active.has(r.spreadsheet_id)) continue;
       const nama = (r.nama_wilayah ?? "").trim();
@@ -37,11 +42,15 @@ export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
         nama, level, target: 0, realisasi: 0, progres: 0,
         jumlah_kegiatan: 0, jumlah_petugas: 0,
         status: "Belum Dimulai" as const, last_update: null,
+        petugas_names: [], kegiatan_names: [],
         _petugas: new Set<string>(),
+        _kegiatan: new Set<string>(),
       };
       cur.target += Number(r.target ?? 0);
       cur.realisasi += Number(r.realisasi ?? 0);
       cur.jumlah_kegiatan += 1;
+      const kn = namaKegMap.get(r.spreadsheet_id);
+      if (kn) cur._kegiatan.add(kn);
       if (r.last_update) {
         const t = new Date(r.last_update).getTime();
         if (!cur.last_update || t > new Date(cur.last_update).getTime()) cur.last_update = r.last_update;
@@ -67,6 +76,8 @@ export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
           nama: w.nama, level: w.level, target: w.target, realisasi: w.realisasi,
           progres, jumlah_kegiatan: w.jumlah_kegiatan,
           jumlah_petugas: w._petugas.size, status, last_update: w.last_update,
+          petugas_names: Array.from(w._petugas).sort((a, b) => a.localeCompare(b)),
+          kegiatan_names: Array.from(w._kegiatan).sort((a, b) => a.localeCompare(b)),
         };
       })
       .sort((a, b) => a.nama.localeCompare(b.nama));
