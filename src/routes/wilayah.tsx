@@ -277,7 +277,6 @@ function WilayahTable({
             <th className="px-4 text-left align-middle font-medium">Progress</th>
             <th className="px-4 text-left align-middle font-medium">Status</th>
             <th className="px-4 text-left align-middle font-medium">Petugas</th>
-            <th className="px-4 text-left align-middle font-medium">Sinkronisasi</th>
           </tr>
         </thead>
         <tbody>
