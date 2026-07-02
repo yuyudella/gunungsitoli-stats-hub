@@ -194,45 +194,50 @@ function DashboardPage() {
         ) : recent.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
-            title="Belum ada kegiatan"
-            description="Jalankan sinkronisasi pada halaman Diagnostik untuk mengambil data dari Google Drive."
+            title="Belum ada kegiatan terbaru."
+            description="Data kegiatan akan muncul setelah sinkronisasi berhasil."
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
-            <table className="w-full min-w-[700px] text-sm">
-              <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-3 text-left">Nama Kegiatan</th>
-                  <th className="px-4 py-3 text-left">Penanggung Jawab</th>
-                  <th className="px-4 py-3 text-left">Progress</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-left">Deadline</th>
-                  <th className="px-4 py-3 text-right">Detail</th>
+            <table className="w-full min-w-[700px] table-fixed border-collapse text-sm">
+              <colgroup>
+                <col style={{ width: "32%" }} />
+                <col style={{ width: "20%" }} />
+                <col style={{ width: "20%" }} />
+                <col style={{ width: "14%" }} />
+                <col style={{ width: "14%" }} />
+              </colgroup>
+              <thead className="bg-muted text-[11px] uppercase tracking-wide text-muted-foreground">
+                <tr className="h-11 border-b border-border">
+                  <th className="px-4 text-left align-middle font-medium">Nama Kegiatan</th>
+                  <th className="px-4 text-left align-middle font-medium">Penanggung Jawab</th>
+                  <th className="px-4 text-left align-middle font-medium">Progress</th>
+                  <th className="px-4 text-left align-middle font-medium">Status</th>
+                  <th className="px-4 text-left align-middle font-medium">Deadline</th>
                 </tr>
               </thead>
               <tbody>
                 {recent.map((k) => (
-                  <tr key={k.id} className="border-t border-border transition-colors hover:bg-muted/40">
-                    <td className="max-w-[280px] truncate px-4 py-2.5 font-medium text-foreground">{k.nama}</td>
-                    <td className="max-w-[180px] truncate px-4 py-2.5 text-muted-foreground">{k.penanggung_jawab}</td>
-                    <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                  <tr
+                    key={k.id}
+                    onClick={() => navigate({ to: "/kegiatan/$id", params: { id: k.id } })}
+                    className="h-14 cursor-pointer border-t border-border transition-colors duration-150 hover:bg-muted/50"
+                  >
+                    <td className="truncate px-4 align-middle font-medium text-foreground">{k.nama}</td>
+                    <td className="truncate px-4 align-middle text-muted-foreground">{k.penanggung_jawab}</td>
+                    <td className="px-4 align-middle">
+                      <div className="flex flex-col items-center gap-1">
+                        <div className="h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-muted">
                           <div className="h-full rounded-full bg-primary" style={{ width: `${k.has_target ? k.persentase : 0}%` }} />
                         </div>
-                        <span className="w-10 text-xs font-semibold tabular-nums">{k.has_target ? `${k.persentase}%` : "—"}</span>
+                        <span className="text-xs font-semibold tabular-nums">{k.has_target ? `${k.persentase}%` : "—"}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5">
-                      <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusTone(k.status))}>{k.status}</span>
+                    <td className="px-4 align-middle">
+                      <span className={cn("inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusTone(k.status))}>{k.status}</span>
                     </td>
-                    <td className="px-4 py-2.5 text-xs text-muted-foreground">
+                    <td className="px-4 align-middle text-xs text-muted-foreground">
                       {k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <Link to="/kegiatan/$id" params={{ id: k.id }} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-semibold text-primary hover:bg-primary/10">
-                        Detail <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
                     </td>
                   </tr>
                 ))}
