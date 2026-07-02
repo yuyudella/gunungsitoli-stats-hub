@@ -244,7 +244,7 @@ function KegiatanDetailPage() {
                     {petugasAgg.map((p) => {
                       const active = selectedPetugas === p.nama;
                       return (
-                        <React.Fragment key={p.nama}>
+                        <Fragment key={p.nama}>
                         <tr
                           onClick={() => setSelectedPetugas(active ? null : p.nama)}
                           className={cn("h-14 cursor-pointer border-b border-border align-middle transition-colors hover:bg-muted/50", active && "bg-primary/5")}
@@ -294,7 +294,7 @@ function KegiatanDetailPage() {
                             </td>
                           </tr>
                         )}
-                        </React.Fragment>
+                        </Fragment>
                       );
                     })}
                   </tbody>
