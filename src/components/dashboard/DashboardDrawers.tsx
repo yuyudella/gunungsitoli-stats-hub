@@ -256,106 +256,199 @@ export function PetugasAktifDrawer({
   onOpenChange: (v: boolean) => void;
   data?: DashboardData;
 }) {
-  const stats = useMemo(() => {
-    const list = data?.kegiatan ?? [];
-    // Agregasi petugas berdasarkan progress kegiatan yang mereka pegang
-    type P = { nama: string; totalPct: number; count: number; lastUpdate: number };
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const list = data?.kegiatan ?? [];
+
+  const petugas = useMemo(() => {
+    type P = { nama: string; totalPct: number; count: number };
     const map = new Map<string, P>();
     for (const k of list) {
-      const t = k.last_update ? new Date(k.last_update).getTime() : 0;
       for (const n of k.petugas_names) {
-        const cur = map.get(n) ?? { nama: n, totalPct: 0, count: 0, lastUpdate: 0 };
+        const cur = map.get(n) ?? { nama: n, totalPct: 0, count: 0 };
         cur.totalPct += k.persentase;
         cur.count += 1;
-        if (t > cur.lastUpdate) cur.lastUpdate = t;
         map.set(n, cur);
       }
     }
     const arr = Array.from(map.values()).map((p) => ({
       nama: p.nama,
+      jumlahKegiatan: p.count,
       progress: p.count > 0 ? Math.round(p.totalPct / p.count) : 0,
-      lastUpdate: p.lastUpdate,
     }));
-    const top = [...arr].sort((a, b) => b.progress - a.progress).slice(0, 5);
-    const perhatian = [...arr].filter((p) => p.progress < 40).sort((a, b) => a.progress - b.progress).slice(0, 5);
-    const cutoff = Date.now() - 7 * 24 * 3600 * 1000;
-    const belum = [...arr].filter((p) => p.lastUpdate > 0 && p.lastUpdate < cutoff).sort((a, b) => a.lastUpdate - b.lastUpdate).slice(0, 5);
-    return { top, perhatian, belum };
-  }, [data]);
+    const needle = q.trim().toLowerCase();
+    const base = needle ? arr.filter((p) => p.nama.toLowerCase().includes(needle)) : arr;
+    return base.sort((a, b) => b.progress - a.progress);
+  }, [list, q]);
+
+  const petugasKegiatan = useMemo(() => {
+    if (!selected) return [];
+    return list
+      .filter((k) => k.petugas_names.includes(selected))
+      .sort((a, b) => b.persentase - a.persentase);
+  }, [list, selected]);
+
+  const close = () => {
+    setSelected(null);
+    setQ("");
+    onOpenChange(false);
+  };
+
+  return (
+    <DrawerShell
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) setSelected(null);
+        onOpenChange(v);
+      }}
+      title={selected ? selected : "Petugas Aktif"}
+      description={
+        selected
+          ? `${petugasKegiatan.length} kegiatan aktif`
+          : `${petugas.length} petugas terdaftar`
+      }
+    >
+      {selected ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setSelected(null)}
+            className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+          >
+            ← Kembali ke daftar petugas
+          </button>
+          <ul className="space-y-2">
+            {petugasKegiatan.length === 0 && <EmptyLine text="Tidak ada kegiatan aktif." />}
+            {petugasKegiatan.map((k) => (
+              <li key={k.id}>
+                <Link
+                  to="/kegiatan/$id"
+                  params={{ id: k.id }}
+                  onClick={close}
+                  className="group block rounded-lg border border-border bg-card p-3 transition hover:border-primary/40 hover:shadow-soft"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="line-clamp-2 flex-1 text-sm font-semibold text-foreground group-hover:text-primary">{k.nama}</p>
+                    <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(k.status))}>{k.status}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${k.persentase}%` }} />
+                    </div>
+                    <span className="w-10 text-right text-[11px] font-semibold tabular-nums">{k.persentase}%</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Clock className="h-3 w-3" /> {fmtDate(k.deadline)}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <SearchBox value={q} onChange={setQ} placeholder="Cari petugas…" />
+          <ul className="mt-3 space-y-1.5">
+            {petugas.length === 0 && <EmptyLine text="Belum ada data petugas." />}
+            {petugas.map((p) => (
+              <li key={p.nama}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(p.nama)}
+                  className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition hover:border-primary/40 hover:shadow-soft"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                    {p.nama.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">{p.nama}</p>
+                    <p className="text-[11px] text-muted-foreground">{p.jumlahKegiatan} kegiatan aktif</p>
+                  </div>
+                  <div className="w-20">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          p.progress >= 80 ? "bg-success" : p.progress >= 40 ? "bg-primary" : "bg-destructive",
+                        )}
+                        style={{ width: `${p.progress}%` }}
+                      />
+                    </div>
+                    <p className="mt-0.5 text-right text-[11px] font-semibold tabular-nums">{p.progress}%</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </DrawerShell>
+  );
+}
+
+/* ============ 4. PROGRESS KESELURUHAN ============ */
+export function ProgressKeseluruhanDrawer({
+  open,
+  onOpenChange,
+  data,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  data?: DashboardData;
+}) {
+  const [q, setQ] = useState("");
+  const items = useMemo(() => {
+    const list = data?.kegiatan ?? [];
+    const needle = q.trim().toLowerCase();
+    const base = needle ? list.filter((k) => k.nama.toLowerCase().includes(needle)) : list;
+    return [...base].sort((a, b) => b.persentase - a.persentase);
+  }, [data, q]);
 
   return (
     <DrawerShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Petugas Aktif"
-      description="Kinerja petugas berdasarkan progres kegiatan"
+      title="Progress Keseluruhan"
+      description={`${items.length} kegiatan diurutkan progres tertinggi`}
     >
-      <SectionTitle>Top Performer</SectionTitle>
-      <PetugasList list={stats.top} tone="success" onClose={() => onOpenChange(false)} />
-
-      <SectionTitle>Perlu Perhatian</SectionTitle>
-      <PetugasList list={stats.perhatian} tone="destructive" onClose={() => onOpenChange(false)} />
-
-      <SectionTitle>Belum Update (7 hari)</SectionTitle>
-      <PetugasList
-        list={stats.belum.map((p) => ({ ...p, progress: p.progress }))}
-        tone="muted"
-        onClose={() => onOpenChange(false)}
-        showLastUpdate
-      />
-    </DrawerShell>
-  );
-}
-
-function PetugasList({
-  list,
-  tone,
-  onClose,
-  showLastUpdate,
-}: {
-  list: Array<{ nama: string; progress: number; lastUpdate?: number }>;
-  tone: "success" | "destructive" | "muted";
-  onClose: () => void;
-  showLastUpdate?: boolean;
-}) {
-  const navigate = useNavigate();
-  if (list.length === 0) return <EmptyLine text="Tidak ada data." />;
-  const bar = tone === "success" ? "bg-success" : tone === "destructive" ? "bg-destructive" : "bg-muted-foreground";
-  return (
-    <ul className="space-y-1.5">
-      {list.map((p) => (
-        <li key={p.nama}>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              navigate({ to: "/kegiatan", search: { q: p.nama } as never });
-            }}
-            className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition hover:border-primary/40 hover:shadow-soft"
-          >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
-              {p.nama.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">{p.nama}</p>
-              {showLastUpdate && p.lastUpdate ? (
-                <p className="text-[11px] text-muted-foreground">
-                  Update terakhir: {new Date(p.lastUpdate).toLocaleDateString("id-ID")}
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground">Progres rata-rata</p>
-              )}
-            </div>
-            <div className="w-20">
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className={cn("h-full rounded-full", bar)} style={{ width: `${p.progress}%` }} />
+      <SearchBox value={q} onChange={setQ} placeholder="Cari kegiatan…" />
+      <ul className="mt-3 space-y-2">
+        {items.length === 0 && <EmptyLine text="Belum ada kegiatan." />}
+        {items.map((k) => (
+          <li key={k.id}>
+            <Link
+              to="/kegiatan/$id"
+              params={{ id: k.id }}
+              onClick={() => onOpenChange(false)}
+              className="group block rounded-lg border border-border bg-card p-3 transition hover:border-primary/40 hover:shadow-soft"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="line-clamp-2 flex-1 text-sm font-semibold text-foreground group-hover:text-primary">{k.nama}</p>
+                <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(k.status))}>{k.status}</span>
               </div>
-              <p className="mt-0.5 text-right text-[11px] font-semibold tabular-nums">{p.progress}%</p>
-            </div>
-          </button>
-        </li>
-      ))}
-    </ul>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn(
+                      "h-full rounded-full",
+                      k.persentase >= 80 ? "bg-success" : k.persentase >= 40 ? "bg-primary" : "bg-destructive",
+                    )}
+                    style={{ width: `${k.persentase}%` }}
+                  />
+                </div>
+                <span className="w-10 text-right text-[11px] font-semibold tabular-nums">{k.persentase}%</span>
+              </div>
+              <div className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Clock className="h-3 w-3" /> {fmtDate(k.deadline)}
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </DrawerShell>
   );
 }
 
