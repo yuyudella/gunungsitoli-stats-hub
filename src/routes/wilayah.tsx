@@ -264,11 +264,10 @@ function WilayahTable({
     <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
       <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
         <colgroup>
-          <col style={{ width: "34%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "22%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "10%" }} />
+          <col style={{ width: "38%" }} />
+          <col style={{ width: "14%" }} />
+          <col style={{ width: "24%" }} />
+          <col style={{ width: "14%" }} />
           <col style={{ width: "10%" }} />
         </colgroup>
         <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground shadow-[0_1px_0_0_hsl(var(--border))]">
