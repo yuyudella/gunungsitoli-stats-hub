@@ -50,8 +50,9 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
   const { probeDrive } = await import("./google/drive.server");
   const { listSpreadsheetsInFolder } = await import("./google/drive.server");
   const { probeSheets } = await import("./google/sheets.server");
+  const { getActiveFolderId } = await import("./google/folder.server");
 
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? null;
+  const folderId = await getActiveFolderId();
 
   let sa: DiagnosticsData["serviceAccount"];
   try {
@@ -188,10 +189,11 @@ export const testGoogleConnection = createServerFn({ method: "POST" }).handler(
       }
     }
 
+    const { getActiveFolderId } = await import("./google/folder.server");
     const projectId = process.env.GOOGLE_PROJECT_ID ?? "";
     const clientEmail = process.env.GOOGLE_CLIENT_EMAIL ?? "";
     const privateKey = process.env.GOOGLE_PRIVATE_KEY ?? "";
-    const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? "";
+    const folderId = (await getActiveFolderId()) ?? "";
 
     await run("env.project", "Membaca GOOGLE_PROJECT_ID", async () => {
       if (!projectId) throw new Error("GOOGLE_PROJECT_ID kosong / belum diset.");
@@ -334,8 +336,9 @@ export const getLiveDiagnostics = createServerFn({ method: "GET" }).handler(asyn
   const { probeAccessToken, readGoogleCreds } = await import("./google/jwt.server");
   const { probeDrive, listSpreadsheetsInFolder } = await import("./google/drive.server");
   const { probeSheets, getSheetTitles } = await import("./google/sheets.server");
+  const { getActiveFolderId } = await import("./google/folder.server");
 
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? null;
+  const folderId = await getActiveFolderId();
 
   let sa: LiveDiagnosticsData["serviceAccount"];
   try {
