@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Inbox, Map as MapIcon, MapPin, Search, Users, ClipboardList, RotateCcw, Filter, CalendarClock,
-  CheckCircle2, AlertTriangle, CircleDashed, ChevronRight,
+  Inbox, Map as MapIcon, MapPin, Search, Users, ClipboardList, RotateCcw, Filter, ChevronRight,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -393,10 +392,9 @@ function WilayahDetailDrawer({
                             </div>
                             <span className="w-9 text-[11px] font-semibold tabular-nums">{k.progres}%</span>
                           </div>
-                          <div className="mt-2 flex items-center gap-2 text-[11px]">
-                            <span className={cn("inline-block rounded-full border px-2 py-0.5 font-semibold", statusTone(k.status))}>{k.status}</span>
-                            <SyncBadge status={k.sync_status} />
-                          </div>
+                           <div className="mt-2 flex items-center gap-2 text-[11px]">
+                             <span className={cn("inline-block rounded-full border px-2 py-0.5 font-semibold", statusTone(k.status))}>{k.status}</span>
+                           </div>
                         </button>
                       </li>
                     ))}
@@ -411,12 +409,6 @@ function WilayahDetailDrawer({
                 items={wilayah.petugas_names}
               />
 
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <CalendarClock className="h-3.5 w-3.5" />
-                {wilayah.last_update
-                  ? `Sinkronisasi terakhir ${new Date(wilayah.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}`
-                  : "Belum pernah disinkronkan"}
-              </div>
             </div>
           </>
         )}
@@ -425,27 +417,6 @@ function WilayahDetailDrawer({
   );
 }
 
-function SyncBadge({ status }: { status: WilayahKegiatanItem["sync_status"] }) {
-  if (status === "berhasil") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:text-emerald-300">
-        <CheckCircle2 className="h-3 w-3" /> Sinkron Berhasil
-      </span>
-    );
-  }
-  if (status === "gagal") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-red-700 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-300">
-        <AlertTriangle className="h-3 w-3" /> Sinkron Gagal
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-muted-foreground">
-      <CircleDashed className="h-3 w-3" /> Belum Sinkron
-    </span>
-  );
-}
 
 function MiniStat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
