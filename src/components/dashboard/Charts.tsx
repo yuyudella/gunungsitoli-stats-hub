@@ -68,7 +68,15 @@ export function TargetRealisasiChart({ labels, target, realisasi }: {
   );
 }
 
-export function StatusKegiatanChart({ labels, values }: { labels: string[]; values: number[] }) {
+export function StatusKegiatanChart({
+  labels,
+  values,
+  onSelect,
+}: {
+  labels: string[];
+  values: number[];
+  onSelect?: (label: string) => void;
+}) {
   return (
     <Doughnut
       data={{
@@ -86,6 +94,12 @@ export function StatusKegiatanChart({ labels, values }: { labels: string[]; valu
         responsive: true,
         maintainAspectRatio: false,
         cutout: "65%",
+        onClick: onSelect
+          ? (_e, elements) => {
+              const el = elements?.[0];
+              if (el && labels[el.index]) onSelect(labels[el.index]);
+            }
+          : undefined,
         plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } } },
       }}
     />
