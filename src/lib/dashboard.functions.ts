@@ -80,6 +80,9 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
   ]);
 
   const sMap = new Map((spreadsheets ?? []).map((s) => [s.id, s]));
+  const activeIds = new Set((spreadsheets ?? []).map((s) => s.id));
+  const wilayahActive = (wilayah ?? []).filter((w) => activeIds.has(w.spreadsheet_id));
+  const petugasActive = (petugas ?? []).filter((p) => activeIds.has(p.spreadsheet_id));
   const wMap = new Map<string, { count: number; totalReal: number; totalTarget: number; pctSum: number; pctCount: number; hasTarget: boolean; names: string[] }>();
   for (const w of wilayah ?? []) {
     const cur = wMap.get(w.spreadsheet_id) ?? { count: 0, totalReal: 0, totalTarget: 0, pctSum: 0, pctCount: 0, hasTarget: false, names: [] };
@@ -177,8 +180,8 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     berjalan: buckets.filter((b) => b === "berjalan").length,
     selesai: buckets.filter((b) => b === "selesai").length,
     terlambat: buckets.filter((b) => b === "terlambat").length,
-    jumlahPetugas: new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").toLowerCase()).filter(Boolean)).size,
-    jumlahWilayah: new Set((wilayah ?? []).map((w) => (w.nama_wilayah ?? "").toLowerCase()).filter(Boolean)).size,
+    jumlahPetugas: new Set(petugasActive.map((p) => (p.nama_petugas ?? "").toLowerCase()).filter(Boolean)).size,
+    jumlahWilayah: new Set(wilayahActive.map((w) => (w.nama_wilayah ?? "").toLowerCase()).filter(Boolean)).size,
     wilayahSelesai,
     wilayahTerlambat,
     progressRata,
@@ -190,8 +193,8 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     status: Array.from(new Set(list.map((k) => k.status).filter(Boolean))).sort(),
     penanggungJawab: Array.from(new Set(list.map((k) => k.penanggung_jawab).filter((x) => x && x !== "—"))).sort(),
     levelWilayah: Array.from(new Set(list.map((k) => k.level_wilayah).filter(Boolean))).sort(),
-    wilayah: Array.from(new Set((wilayah ?? []).map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean))).sort(),
-    petugas: Array.from(new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))).sort(),
+    wilayah: Array.from(new Set(wilayahActive.map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean))).sort(),
+    petugas: Array.from(new Set(petugasActive.map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))).sort(),
   };
 
   return { kpi, kegiatan: list, facets };
