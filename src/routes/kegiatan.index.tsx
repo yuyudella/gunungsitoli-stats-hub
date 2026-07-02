@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ClipboardList, Filter, RefreshCw, Search, Star, RotateCcw } from "lucide-react";
+import { ClipboardList, Filter, RefreshCw, Search, Star, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
