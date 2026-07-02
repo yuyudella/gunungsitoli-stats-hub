@@ -5,14 +5,13 @@ import {
   ClipboardList,
   LayoutDashboard,
   ArrowRight,
-  TrendingUp,
   Activity,
   MapPin,
   Users,
   TrendingUp as TrendingUpIcon,
 } from "lucide-react";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
-import { StatusKegiatanChart, TargetRealisasiChart } from "@/components/dashboard/Charts";
+import { AnalysisChart } from "@/components/dashboard/AnalysisChart";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -87,14 +86,6 @@ function DashboardPage() {
   const progressAll = aktif.length
     ? Math.round(aktif.reduce((a, b) => a + b.persentase, 0) / aktif.length)
     : 0;
-
-  const top = [...list].sort((a, b) => b.target - a.target).slice(0, 8);
-  const chartLabels = top.map((k) => (k.nama.length > 18 ? k.nama.slice(0, 16) + "…" : k.nama));
-  const chartTarget = top.map((k) => k.target);
-  const chartReal = top.map((k) => k.realisasi);
-  const statusValues = kpi
-    ? [kpi.berjalan, kpi.selesai, kpi.terlambat, Math.max(0, kpi.total - kpi.berjalan - kpi.selesai - kpi.terlambat)]
-    : [0, 0, 0, 0];
 
   return (
     <div className="animate-fade-up">
@@ -176,34 +167,10 @@ function DashboardPage() {
         </section>
       )}
 
-      {/* Grafik */}
-      <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="text-[18px] font-semibold leading-tight">Target vs Realisasi</h2>
-              <p className="text-xs text-muted-foreground">Top {top.length} kegiatan berdasarkan target</p>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-1 text-[11px] font-semibold text-success">
-              <TrendingUp className="h-3 w-3" /> Live
-            </span>
-          </div>
-          <div className="h-72">
-            {top.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">Belum ada data</div>
-            ) : (
-              <TargetRealisasiChart labels={chartLabels} target={chartTarget} realisasi={chartReal} />
-            )}
-          </div>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
-          <h2 className="text-[18px] font-semibold leading-tight">Status Kegiatan</h2>
-          <p className="text-xs text-muted-foreground">Distribusi seluruh kegiatan</p>
-          <div className="mt-2 h-72">
-            <StatusKegiatanChart labels={["Berjalan", "Selesai", "Terlambat", "Lainnya"]} values={statusValues} />
-          </div>
-        </div>
-      </section>
+      {/* Grafik Analisis Interaktif */}
+      <div className="mt-6">
+        <AnalysisChart />
+      </div>
 
       {/* Daftar Kegiatan Terbaru */}
       <section className="mt-6">
