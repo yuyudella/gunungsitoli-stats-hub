@@ -7,6 +7,34 @@ export const runSync = createServerFn({ method: "POST" }).handler(async () => {
   return runFullSync();
 });
 
+/**
+ * Hapus seluruh cache monitoring (spreadsheets, kegiatan, progress_wilayah,
+ * progress_petugas) lalu jalankan sinkronisasi penuh dari Google Drive aktif.
+ *
+ * TIDAK menghapus: sync_logs, sync_state, app_config, config_history,
+ * akun pengguna, atau konfigurasi sistem.
+ *
+ * Digunakan HANYA ketika Admin mengganti Google Drive Folder ID sehingga
+ * sistem mengikuti single source of truth dari Drive yang baru.
+ */
+export const resetCacheAndSync = createServerFn({ method: "POST" }).handler(async () => {
+  const { requireStrictAdmin } = await import("./admin.server");
+  requireStrictAdmin();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { runFullSync } = await import("./google/sync.server");
+
+  // Urutan hapus mengikuti FK (child dulu, parent terakhir).
+  // .neq("spreadsheet_id","") memastikan predicate WHERE tidak kosong
+  // (supabase-js menolak DELETE tanpa filter untuk keamanan).
+  await supabaseAdmin.from("progress_petugas").delete().neq("spreadsheet_id", "__none__");
+  await supabaseAdmin.from("progress_wilayah").delete().neq("spreadsheet_id", "__none__");
+  await supabaseAdmin.from("kegiatan").delete().neq("spreadsheet_id", "__none__");
+  await supabaseAdmin.from("spreadsheets").delete().neq("id", "__none__");
+
+  const summary = await runFullSync();
+  return { ...summary, cacheReset: true as const };
+});
+
 export interface DiagnosticsData {
   authError?: string | null;
   folderId: string | null;
