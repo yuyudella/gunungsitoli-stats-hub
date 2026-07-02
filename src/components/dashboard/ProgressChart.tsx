@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
 
 export type ChartKind = "bar" | "pie" | "donut";
+export type ChartOrientation = "horizontal" | "vertical";
 
 export interface ProgressDatum {
   nama: string;
@@ -61,11 +62,19 @@ export function ProgressChart({
   defaultKind = "bar",
   title,
   maxItems = 15,
+  orientation = "horizontal",
+  onOrientationChange,
+  showKindSwitch = true,
+  onSelect,
 }: {
   data: ProgressDatum[];
   defaultKind?: ChartKind;
   title?: string;
   maxItems?: number;
+  orientation?: ChartOrientation;
+  onOrientationChange?: (o: ChartOrientation) => void;
+  showKindSwitch?: boolean;
+  onSelect?: (d: ProgressDatum) => void;
 }) {
   const [kind, setKind] = useState<ChartKind>(defaultKind);
 
@@ -85,10 +94,20 @@ export function ProgressChart({
     <div className="flex h-full flex-col">
       <div className="mb-2 flex items-center justify-between gap-2">
         {title ? <h4 className="text-sm font-semibold">{title}</h4> : <span />}
-        <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
-          <KindBtn active={kind === "bar"} onClick={() => setKind("bar")} icon={<BarChart3 className="h-3.5 w-3.5" />}>Bar</KindBtn>
-          <KindBtn active={kind === "pie"} onClick={() => setKind("pie")} icon={<PieChart className="h-3.5 w-3.5" />}>Pie</KindBtn>
-          <KindBtn active={kind === "donut"} onClick={() => setKind("donut")} icon={<CircleDot className="h-3.5 w-3.5" />}>Donut</KindBtn>
+        <div className="flex items-center gap-2">
+          {onOrientationChange && kind === "bar" && (
+            <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+              <KindBtn active={orientation === "horizontal"} onClick={() => onOrientationChange("horizontal")} icon={<BarChart3 className="h-3.5 w-3.5" />}>Horizontal</KindBtn>
+              <KindBtn active={orientation === "vertical"} onClick={() => onOrientationChange("vertical")} icon={<BarChart3 className="h-3.5 w-3.5 rotate-90" />}>Vertical</KindBtn>
+            </div>
+          )}
+          {showKindSwitch && (
+            <div className="inline-flex rounded-lg border border-border bg-card p-0.5 text-xs">
+              <KindBtn active={kind === "bar"} onClick={() => setKind("bar")} icon={<BarChart3 className="h-3.5 w-3.5" />}>Bar</KindBtn>
+              <KindBtn active={kind === "pie"} onClick={() => setKind("pie")} icon={<PieChart className="h-3.5 w-3.5" />}>Pie</KindBtn>
+              <KindBtn active={kind === "donut"} onClick={() => setKind("donut")} icon={<CircleDot className="h-3.5 w-3.5" />}>Donut</KindBtn>
+            </div>
+          )}
         </div>
       </div>
       <div className="flex-1 min-h-[240px]">
@@ -107,14 +126,26 @@ export function ProgressChart({
               ],
             }}
             options={{
-              indexAxis: "y",
+              indexAxis: orientation === "horizontal" ? "y" : "x",
               responsive: true,
               maintainAspectRatio: false,
+              onClick: onSelect
+                ? (_e, elements) => {
+                    const el = elements?.[0];
+                    if (el && slice[el.index]) onSelect(slice[el.index]);
+                  }
+                : undefined,
               plugins: { legend: { display: false }, tooltip: tooltipCallbacks(slice) },
-              scales: {
-                x: { beginAtZero: true, max: 100, grid: { color: "rgba(148,163,184,0.2)" }, ticks: { callback: (v) => `${v}%` } },
-                y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } },
-              },
+              scales:
+                orientation === "horizontal"
+                  ? {
+                      x: { beginAtZero: true, max: 100, grid: { color: "rgba(148,163,184,0.2)" }, ticks: { callback: (v) => `${v}%` } },
+                      y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 11 } } },
+                    }
+                  : {
+                      y: { beginAtZero: true, max: 100, grid: { color: "rgba(148,163,184,0.2)" }, ticks: { callback: (v) => `${v}%` } },
+                      x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 45, minRotation: 30, font: { size: 10 } } },
+                    },
             }}
           />
         ) : kind === "pie" ? (
@@ -126,6 +157,12 @@ export function ProgressChart({
             options={{
               responsive: true,
               maintainAspectRatio: false,
+              onClick: onSelect
+                ? (_e, elements) => {
+                    const el = elements?.[0];
+                    if (el && slice[el.index]) onSelect(slice[el.index]);
+                  }
+                : undefined,
               plugins: { legend: { position: "bottom", labels: { boxWidth: 8, usePointStyle: true } }, tooltip: tooltipCallbacks(slice) },
             }}
           />
@@ -139,6 +176,12 @@ export function ProgressChart({
               responsive: true,
               maintainAspectRatio: false,
               cutout: "60%",
+              onClick: onSelect
+                ? (_e, elements) => {
+                    const el = elements?.[0];
+                    if (el && slice[el.index]) onSelect(slice[el.index]);
+                  }
+                : undefined,
               plugins: { legend: { position: "bottom", labels: { boxWidth: 8, usePointStyle: true } }, tooltip: tooltipCallbacks(slice) },
             }}
           />
