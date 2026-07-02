@@ -5,6 +5,7 @@ import { useTheme } from "@/lib/theme";
 import { labelForPath } from "@/lib/nav";
 import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "@/components/layout/GlobalSearch";
+import { NotificationCenter } from "@/components/layout/NotificationCenter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +47,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       <GlobalSearch />
 
       <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <NotificationCenter />
         <button
           type="button"
           onClick={toggle}
