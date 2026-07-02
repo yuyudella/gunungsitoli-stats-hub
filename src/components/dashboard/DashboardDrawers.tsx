@@ -146,12 +146,12 @@ export function KegiatanAktifDrawer({
 }
 
 /* ============ 2. PROGRESS WILAYAH ============ */
-export type WilayahLevel = "Semua" | "Kecamatan" | "Desa" | "SLS";
+export type WilayahLevel = "Kecamatan" | "Desa" | "SLS";
 
 export function useWilayahByLevel(wilayah: WilayahAggregate[] | undefined, level: WilayahLevel) {
   return useMemo(() => {
     const all = wilayah ?? [];
-    return level === "Semua" ? all : all.filter((w) => w.level === level);
+    return all.filter((w) => w.level === level);
   }, [wilayah, level]);
 }
 
@@ -170,17 +170,19 @@ export function ProgressWilayahDrawer({
 }) {
   const navigate = useNavigate();
   const filtered = useWilayahByLevel(wilayah, level);
+  const [q, setQ] = useState("");
   const rata = filtered.length
     ? Math.round(filtered.reduce((a, b) => a + b.progres, 0) / filtered.length)
     : 0;
-  const selesai = filtered.filter((w) => w.progres >= 100).length;
-  const belum = filtered.length - selesai;
-  const top = [...filtered].sort((a, b) => b.progres - a.progres).slice(0, 5);
-  const perhatian = [...filtered].sort((a, b) => a.progres - b.progres).slice(0, 5);
+  const sorted = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const base = needle ? filtered.filter((w) => w.nama.toLowerCase().includes(needle)) : filtered;
+    return [...base].sort((a, b) => b.progres - a.progres);
+  }, [filtered, q]);
 
   const openWilayah = (nama: string) => {
     onOpenChange(false);
-    navigate({ to: "/wilayah", search: { level: level === "Semua" ? undefined : level, q: nama } as never });
+    navigate({ to: "/wilayah", search: { level, q: nama } as never });
   };
 
   return (
@@ -188,14 +190,13 @@ export function ProgressWilayahDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title="Progress Wilayah"
-      description={`Ringkasan progres berdasarkan level: ${level}`}
+      description={`Rata-rata progres level ${level}: ${rata}%`}
     >
       <div className="mb-3">
         <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Level Wilayah</label>
         <Select value={level} onValueChange={(v) => onLevelChange(v as WilayahLevel)}>
           <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="Semua">Semua</SelectItem>
             <SelectItem value="Kecamatan">Kecamatan</SelectItem>
             <SelectItem value="Desa">Desa</SelectItem>
             <SelectItem value="SLS">SLS</SelectItem>
@@ -203,26 +204,12 @@ export function ProgressWilayahDrawer({
         </Select>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <StatMini label="Rata-rata" value={`${rata}%`} tone="primary" />
-        <StatMini label="Total Wilayah" value={filtered.length} tone="muted" />
-        <StatMini label="Selesai" value={selesai} tone="success" />
-        <StatMini label="Belum Selesai" value={belum} tone="warning" />
-      </div>
+      <SearchBox value={q} onChange={setQ} placeholder={`Cari ${level.toLowerCase()}…`} />
 
-      <SectionTitle>Progress Tertinggi</SectionTitle>
-      <ul className="space-y-1.5">
-        {top.length === 0 && <EmptyLine text="Belum ada data wilayah." />}
-        {top.map((w) => (
+      <ul className="mt-3 space-y-1.5">
+        {sorted.length === 0 && <EmptyLine text="Belum ada data wilayah." />}
+        {sorted.map((w) => (
           <WilayahRow key={`${w.level}-${w.nama}`} w={w} onClick={() => openWilayah(w.nama)} />
-        ))}
-      </ul>
-
-      <SectionTitle>Perlu Perhatian</SectionTitle>
-      <ul className="space-y-1.5">
-        {perhatian.length === 0 && <EmptyLine text="Semua wilayah sudah baik." />}
-        {perhatian.map((w) => (
-          <WilayahRow key={`p-${w.level}-${w.nama}`} w={w} onClick={() => openWilayah(w.nama)} lowlight />
         ))}
       </ul>
     </DrawerShell>
@@ -244,7 +231,10 @@ function WilayahRow({ w, onClick, lowlight }: { w: WilayahAggregate; onClick: ()
         <div className="w-24">
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className={cn("h-full rounded-full", lowlight ? "bg-destructive" : "bg-success")}
+              className={cn(
+                "h-full rounded-full",
+                lowlight ? "bg-destructive" : w.progres >= 80 ? "bg-success" : w.progres >= 40 ? "bg-primary" : "bg-destructive",
+              )}
               style={{ width: `${w.progres}%` }}
             />
           </div>
