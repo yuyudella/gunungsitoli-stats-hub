@@ -36,7 +36,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
         {!collapsed && (
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-bold tracking-tight">BAGA</p>
-            <p className="truncate text-[11px] text-muted-foreground">BPS Kota Gunungsitoli</p>
+            <p className="truncate text-[11px] text-muted-foreground">Beranda Kegiatan · BPS Gunungsitoli</p>
           </div>
         )}
         <button
