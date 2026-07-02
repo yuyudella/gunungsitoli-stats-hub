@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { CounterAnimation } from "./CounterAnimation";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +9,8 @@ interface KpiCardProps {
   icon: LucideIcon;
   tone?: "primary" | "accent" | "success" | "warning" | "destructive" | "muted";
   hint?: string;
+  onClick?: () => void;
+  footer?: ReactNode;
 }
 
 const TONES: Record<NonNullable<KpiCardProps["tone"]>, string> = {
@@ -19,10 +22,27 @@ const TONES: Record<NonNullable<KpiCardProps["tone"]>, string> = {
   muted: "bg-muted text-muted-foreground",
 };
 
-export function KpiCard({ label, value, icon: Icon, tone = "primary", hint }: KpiCardProps) {
+export function KpiCard({ label, value, icon: Icon, tone = "primary", hint, onClick, footer }: KpiCardProps) {
   const isNumber = typeof value === "number";
+  const clickable = typeof onClick === "function";
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-soft-lg">
+    <div
+      role={clickable ? "button" : undefined}
+      tabIndex={clickable ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (!clickable) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
+      className={cn(
+        "group relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-soft transition duration-200",
+        "hover:-translate-y-0.5 hover:shadow-soft-lg hover:border-primary/40",
+        clickable && "cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</p>
@@ -35,6 +55,7 @@ export function KpiCard({ label, value, icon: Icon, tone = "primary", hint }: Kp
           <Icon className="h-5 w-5" />
         </div>
       </div>
+      {footer && <div className="mt-3">{footer}</div>}
     </div>
   );
 }
