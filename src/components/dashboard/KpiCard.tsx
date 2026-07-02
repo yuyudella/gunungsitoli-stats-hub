@@ -51,8 +51,8 @@ export function KpiCard({ label, value, icon: Icon, tone = "primary", hint, onCl
           </p>
           {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </div>
-        <div className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", TONES[tone])}>
-          <Icon className="h-5 w-5" />
+        <div className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-110", TONES[tone])}>
+          <Icon className="h-5 w-5 transition-transform duration-200" />
         </div>
       </div>
       {footer && <div className="mt-3">{footer}</div>}

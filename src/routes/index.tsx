@@ -9,7 +9,7 @@ import {
   Activity,
   MapPin,
   Users,
-  AlertTriangle,
+  TrendingUp as TrendingUpIcon,
 } from "lucide-react";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
 import { StatusKegiatanChart, TargetRealisasiChart } from "@/components/dashboard/Charts";
@@ -23,7 +23,7 @@ import {
   KegiatanAktifDrawer,
   ProgressWilayahDrawer,
   PetugasAktifDrawer,
-  PerluPerhatianDrawer,
+  ProgressKeseluruhanDrawer,
   useWilayahByLevel,
   type WilayahLevel,
 } from "@/components/dashboard/DashboardDrawers";
@@ -61,8 +61,8 @@ function DashboardPage() {
   const [openKeg, setOpenKeg] = useState(false);
   const [openWil, setOpenWil] = useState(false);
   const [openPtg, setOpenPtg] = useState(false);
-  const [openAtn, setOpenAtn] = useState(false);
-  const [wilLevel, setWilLevel] = useState<WilayahLevel>("Semua");
+  const [openAll, setOpenAll] = useState(false);
+  const [wilLevel, setWilLevel] = useState<WilayahLevel>("Kecamatan");
 
   const filteredWil = useWilayahByLevel(wilayahAgg, wilLevel);
   const progressWilLevel = filteredWil.length
@@ -82,17 +82,11 @@ function DashboardPage() {
     ? new Date(kpi.syncTerakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
     : "Belum disinkron";
 
-  // Perlu perhatian: terlambat + petugas low + wilayah low
-  const petugasLowCount = (() => {
-    const map = new Map<string, { total: number; count: number }>();
-    for (const k of list) for (const n of k.petugas_names) {
-      const cur = map.get(n) ?? { total: 0, count: 0 };
-      cur.total += k.persentase; cur.count += 1; map.set(n, cur);
-    }
-    return Array.from(map.values()).filter((v) => v.count && Math.round(v.total / v.count) < 40).length;
-  })();
-  const wilayahLowCount = (wilayahAgg ?? []).filter((w) => w.progres < 40).length;
-  const attentionCount = (kpi?.terlambat ?? 0) + petugasLowCount + wilayahLowCount;
+  // Progress rata-rata seluruh kegiatan aktif
+  const aktif = list.filter((k) => k.status === "Berjalan" || k.status === "Terlambat");
+  const progressAll = aktif.length
+    ? Math.round(aktif.reduce((a, b) => a + b.persentase, 0) / aktif.length)
+    : 0;
 
   const top = [...list].sort((a, b) => b.target - a.target).slice(0, 8);
   const chartLabels = top.map((k) => (k.nama.length > 18 ? k.nama.slice(0, 16) + "…" : k.nama));
@@ -132,16 +126,24 @@ function DashboardPage() {
             tone="success"
             onClick={() => setOpenWil(true)}
             footer={
-              <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+              <div className="space-y-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                 <Select value={wilLevel} onValueChange={(v) => setWilLevel(v as WilayahLevel)}>
                   <SelectTrigger className="h-7 w-full text-[11px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Semua">Semua</SelectItem>
                     <SelectItem value="Kecamatan">Kecamatan</SelectItem>
                     <SelectItem value="Desa">Desa</SelectItem>
                     <SelectItem value="SLS">SLS</SelectItem>
                   </SelectContent>
                 </Select>
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-all",
+                      progressWilLevel >= 80 ? "bg-success" : progressWilLevel >= 40 ? "bg-primary" : "bg-destructive",
+                    )}
+                    style={{ width: `${Math.max(progressWilLevel, 3)}%` }}
+                  />
+                </div>
               </div>
             }
           />
@@ -153,12 +155,23 @@ function DashboardPage() {
             onClick={() => setOpenPtg(true)}
           />
           <KpiCard
-            label="Perlu Perhatian"
-            value={attentionCount}
-            icon={AlertTriangle}
-            tone="destructive"
-            hint={`${kpi.terlambat} terlambat · ${petugasLowCount} petugas · ${wilayahLowCount} wilayah`}
-            onClick={() => setOpenAtn(true)}
+            label="Progress Keseluruhan"
+            value={`${progressAll}%`}
+            icon={TrendingUpIcon}
+            tone="primary"
+            hint={`Rata-rata ${aktif.length} kegiatan aktif`}
+            onClick={() => setOpenAll(true)}
+            footer={
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all",
+                    progressAll >= 80 ? "bg-success" : progressAll >= 40 ? "bg-primary" : "bg-destructive",
+                  )}
+                  style={{ width: `${Math.max(progressAll, 3)}%` }}
+                />
+              </div>
+            }
           />
         </section>
       )}
@@ -271,7 +284,7 @@ function DashboardPage() {
         onLevelChange={setWilLevel}
       />
       <PetugasAktifDrawer open={openPtg} onOpenChange={setOpenPtg} data={data} />
-      <PerluPerhatianDrawer open={openAtn} onOpenChange={setOpenAtn} data={data} wilayah={wilayahAgg} syncFailed={0} />
+      <ProgressKeseluruhanDrawer open={openAll} onOpenChange={setOpenAll} data={data} />
     </div>
   );
 }

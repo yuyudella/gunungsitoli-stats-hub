@@ -146,12 +146,12 @@ export function KegiatanAktifDrawer({
 }
 
 /* ============ 2. PROGRESS WILAYAH ============ */
-export type WilayahLevel = "Semua" | "Kecamatan" | "Desa" | "SLS";
+export type WilayahLevel = "Kecamatan" | "Desa" | "SLS";
 
 export function useWilayahByLevel(wilayah: WilayahAggregate[] | undefined, level: WilayahLevel) {
   return useMemo(() => {
     const all = wilayah ?? [];
-    return level === "Semua" ? all : all.filter((w) => w.level === level);
+    return all.filter((w) => w.level === level);
   }, [wilayah, level]);
 }
 
@@ -170,17 +170,19 @@ export function ProgressWilayahDrawer({
 }) {
   const navigate = useNavigate();
   const filtered = useWilayahByLevel(wilayah, level);
+  const [q, setQ] = useState("");
   const rata = filtered.length
     ? Math.round(filtered.reduce((a, b) => a + b.progres, 0) / filtered.length)
     : 0;
-  const selesai = filtered.filter((w) => w.progres >= 100).length;
-  const belum = filtered.length - selesai;
-  const top = [...filtered].sort((a, b) => b.progres - a.progres).slice(0, 5);
-  const perhatian = [...filtered].sort((a, b) => a.progres - b.progres).slice(0, 5);
+  const sorted = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const base = needle ? filtered.filter((w) => w.nama.toLowerCase().includes(needle)) : filtered;
+    return [...base].sort((a, b) => b.progres - a.progres);
+  }, [filtered, q]);
 
   const openWilayah = (nama: string) => {
     onOpenChange(false);
-    navigate({ to: "/wilayah", search: { level: level === "Semua" ? undefined : level, q: nama } as never });
+    navigate({ to: "/wilayah", search: { level, q: nama } as never });
   };
 
   return (
@@ -188,14 +190,13 @@ export function ProgressWilayahDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title="Progress Wilayah"
-      description={`Ringkasan progres berdasarkan level: ${level}`}
+      description={`Rata-rata progres level ${level}: ${rata}%`}
     >
       <div className="mb-3">
         <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Level Wilayah</label>
         <Select value={level} onValueChange={(v) => onLevelChange(v as WilayahLevel)}>
           <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="Semua">Semua</SelectItem>
             <SelectItem value="Kecamatan">Kecamatan</SelectItem>
             <SelectItem value="Desa">Desa</SelectItem>
             <SelectItem value="SLS">SLS</SelectItem>
@@ -203,26 +204,12 @@ export function ProgressWilayahDrawer({
         </Select>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <StatMini label="Rata-rata" value={`${rata}%`} tone="primary" />
-        <StatMini label="Total Wilayah" value={filtered.length} tone="muted" />
-        <StatMini label="Selesai" value={selesai} tone="success" />
-        <StatMini label="Belum Selesai" value={belum} tone="warning" />
-      </div>
+      <SearchBox value={q} onChange={setQ} placeholder={`Cari ${level.toLowerCase()}…`} />
 
-      <SectionTitle>Progress Tertinggi</SectionTitle>
-      <ul className="space-y-1.5">
-        {top.length === 0 && <EmptyLine text="Belum ada data wilayah." />}
-        {top.map((w) => (
+      <ul className="mt-3 space-y-1.5">
+        {sorted.length === 0 && <EmptyLine text="Belum ada data wilayah." />}
+        {sorted.map((w) => (
           <WilayahRow key={`${w.level}-${w.nama}`} w={w} onClick={() => openWilayah(w.nama)} />
-        ))}
-      </ul>
-
-      <SectionTitle>Perlu Perhatian</SectionTitle>
-      <ul className="space-y-1.5">
-        {perhatian.length === 0 && <EmptyLine text="Semua wilayah sudah baik." />}
-        {perhatian.map((w) => (
-          <WilayahRow key={`p-${w.level}-${w.nama}`} w={w} onClick={() => openWilayah(w.nama)} lowlight />
         ))}
       </ul>
     </DrawerShell>
@@ -244,7 +231,10 @@ function WilayahRow({ w, onClick, lowlight }: { w: WilayahAggregate; onClick: ()
         <div className="w-24">
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className={cn("h-full rounded-full", lowlight ? "bg-destructive" : "bg-success")}
+              className={cn(
+                "h-full rounded-full",
+                lowlight ? "bg-destructive" : w.progres >= 80 ? "bg-success" : w.progres >= 40 ? "bg-primary" : "bg-destructive",
+              )}
               style={{ width: `${w.progres}%` }}
             />
           </div>
@@ -266,213 +256,202 @@ export function PetugasAktifDrawer({
   onOpenChange: (v: boolean) => void;
   data?: DashboardData;
 }) {
-  const stats = useMemo(() => {
-    const list = data?.kegiatan ?? [];
-    // Agregasi petugas berdasarkan progress kegiatan yang mereka pegang
-    type P = { nama: string; totalPct: number; count: number; lastUpdate: number };
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const list = data?.kegiatan ?? [];
+
+  const petugas = useMemo(() => {
+    type P = { nama: string; totalPct: number; count: number };
     const map = new Map<string, P>();
     for (const k of list) {
-      const t = k.last_update ? new Date(k.last_update).getTime() : 0;
       for (const n of k.petugas_names) {
-        const cur = map.get(n) ?? { nama: n, totalPct: 0, count: 0, lastUpdate: 0 };
+        const cur = map.get(n) ?? { nama: n, totalPct: 0, count: 0 };
         cur.totalPct += k.persentase;
         cur.count += 1;
-        if (t > cur.lastUpdate) cur.lastUpdate = t;
         map.set(n, cur);
       }
     }
     const arr = Array.from(map.values()).map((p) => ({
       nama: p.nama,
+      jumlahKegiatan: p.count,
       progress: p.count > 0 ? Math.round(p.totalPct / p.count) : 0,
-      lastUpdate: p.lastUpdate,
     }));
-    const top = [...arr].sort((a, b) => b.progress - a.progress).slice(0, 5);
-    const perhatian = [...arr].filter((p) => p.progress < 40).sort((a, b) => a.progress - b.progress).slice(0, 5);
-    const cutoff = Date.now() - 7 * 24 * 3600 * 1000;
-    const belum = [...arr].filter((p) => p.lastUpdate > 0 && p.lastUpdate < cutoff).sort((a, b) => a.lastUpdate - b.lastUpdate).slice(0, 5);
-    return { top, perhatian, belum };
-  }, [data]);
+    const needle = q.trim().toLowerCase();
+    const base = needle ? arr.filter((p) => p.nama.toLowerCase().includes(needle)) : arr;
+    return base.sort((a, b) => b.progress - a.progress);
+  }, [list, q]);
+
+  const petugasKegiatan = useMemo(() => {
+    if (!selected) return [];
+    return list
+      .filter((k) => k.petugas_names.includes(selected))
+      .sort((a, b) => b.persentase - a.persentase);
+  }, [list, selected]);
+
+  const close = () => {
+    setSelected(null);
+    setQ("");
+    onOpenChange(false);
+  };
 
   return (
     <DrawerShell
       open={open}
-      onOpenChange={onOpenChange}
-      title="Petugas Aktif"
-      description="Kinerja petugas berdasarkan progres kegiatan"
+      onOpenChange={(v) => {
+        if (!v) setSelected(null);
+        onOpenChange(v);
+      }}
+      title={selected ? selected : "Petugas Aktif"}
+      description={
+        selected
+          ? `${petugasKegiatan.length} kegiatan aktif`
+          : `${petugas.length} petugas terdaftar`
+      }
     >
-      <SectionTitle>Top Performer</SectionTitle>
-      <PetugasList list={stats.top} tone="success" onClose={() => onOpenChange(false)} />
-
-      <SectionTitle>Perlu Perhatian</SectionTitle>
-      <PetugasList list={stats.perhatian} tone="destructive" onClose={() => onOpenChange(false)} />
-
-      <SectionTitle>Belum Update (7 hari)</SectionTitle>
-      <PetugasList
-        list={stats.belum.map((p) => ({ ...p, progress: p.progress }))}
-        tone="muted"
-        onClose={() => onOpenChange(false)}
-        showLastUpdate
-      />
+      {selected ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setSelected(null)}
+            className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+          >
+            ← Kembali ke daftar petugas
+          </button>
+          <ul className="space-y-2">
+            {petugasKegiatan.length === 0 && <EmptyLine text="Tidak ada kegiatan aktif." />}
+            {petugasKegiatan.map((k) => (
+              <li key={k.id}>
+                <Link
+                  to="/kegiatan/$id"
+                  params={{ id: k.id }}
+                  onClick={close}
+                  className="group block rounded-lg border border-border bg-card p-3 transition hover:border-primary/40 hover:shadow-soft"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="line-clamp-2 flex-1 text-sm font-semibold text-foreground group-hover:text-primary">{k.nama}</p>
+                    <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(k.status))}>{k.status}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${k.persentase}%` }} />
+                    </div>
+                    <span className="w-10 text-right text-[11px] font-semibold tabular-nums">{k.persentase}%</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <Clock className="h-3 w-3" /> {fmtDate(k.deadline)}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <>
+          <SearchBox value={q} onChange={setQ} placeholder="Cari petugas…" />
+          <ul className="mt-3 space-y-1.5">
+            {petugas.length === 0 && <EmptyLine text="Belum ada data petugas." />}
+            {petugas.map((p) => (
+              <li key={p.nama}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(p.nama)}
+                  className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition hover:border-primary/40 hover:shadow-soft"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
+                    {p.nama.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">{p.nama}</p>
+                    <p className="text-[11px] text-muted-foreground">{p.jumlahKegiatan} kegiatan aktif</p>
+                  </div>
+                  <div className="w-20">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          p.progress >= 80 ? "bg-success" : p.progress >= 40 ? "bg-primary" : "bg-destructive",
+                        )}
+                        style={{ width: `${p.progress}%` }}
+                      />
+                    </div>
+                    <p className="mt-0.5 text-right text-[11px] font-semibold tabular-nums">{p.progress}%</p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </DrawerShell>
   );
 }
 
-function PetugasList({
-  list,
-  tone,
-  onClose,
-  showLastUpdate,
-}: {
-  list: Array<{ nama: string; progress: number; lastUpdate?: number }>;
-  tone: "success" | "destructive" | "muted";
-  onClose: () => void;
-  showLastUpdate?: boolean;
-}) {
-  const navigate = useNavigate();
-  if (list.length === 0) return <EmptyLine text="Tidak ada data." />;
-  const bar = tone === "success" ? "bg-success" : tone === "destructive" ? "bg-destructive" : "bg-muted-foreground";
-  return (
-    <ul className="space-y-1.5">
-      {list.map((p) => (
-        <li key={p.nama}>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              navigate({ to: "/kegiatan", search: { q: p.nama } as never });
-            }}
-            className="flex w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-left transition hover:border-primary/40 hover:shadow-soft"
-          >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-[11px] font-bold text-primary">
-              {p.nama.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-foreground">{p.nama}</p>
-              {showLastUpdate && p.lastUpdate ? (
-                <p className="text-[11px] text-muted-foreground">
-                  Update terakhir: {new Date(p.lastUpdate).toLocaleDateString("id-ID")}
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground">Progres rata-rata</p>
-              )}
-            </div>
-            <div className="w-20">
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className={cn("h-full rounded-full", bar)} style={{ width: `${p.progress}%` }} />
-              </div>
-              <p className="mt-0.5 text-right text-[11px] font-semibold tabular-nums">{p.progress}%</p>
-            </div>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/* ============ 4. PERLU PERHATIAN ============ */
-export function PerluPerhatianDrawer({
+/* ============ 4. PROGRESS KESELURUHAN ============ */
+export function ProgressKeseluruhanDrawer({
   open,
   onOpenChange,
   data,
-  wilayah,
-  syncFailed,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   data?: DashboardData;
-  wilayah?: WilayahAggregate[];
-  syncFailed?: number;
 }) {
-  const navigate = useNavigate();
-  const list = data?.kegiatan ?? [];
-  const terlambat = list.filter((k) => k.status === "Terlambat");
-  const wilayahLow = (wilayah ?? []).filter((w) => w.progres < 40).slice(0, 6);
-  // Petugas rendah — sederhana: turunkan dari kegiatan
-  const petugasLow = useMemo(() => {
-    const map = new Map<string, { total: number; count: number }>();
-    for (const k of list) {
-      for (const n of k.petugas_names) {
-        const cur = map.get(n) ?? { total: 0, count: 0 };
-        cur.total += k.persentase;
-        cur.count += 1;
-        map.set(n, cur);
-      }
-    }
-    return Array.from(map.entries())
-      .map(([nama, v]) => ({ nama, progress: v.count ? Math.round(v.total / v.count) : 0 }))
-      .filter((p) => p.progress < 40)
-      .sort((a, b) => a.progress - b.progress)
-      .slice(0, 5);
-  }, [list]);
-
-  const close = () => onOpenChange(false);
-  const go = (fn: () => void) => { close(); fn(); };
+  const [q, setQ] = useState("");
+  const items = useMemo(() => {
+    const list = data?.kegiatan ?? [];
+    const needle = q.trim().toLowerCase();
+    const base = needle ? list.filter((k) => k.nama.toLowerCase().includes(needle)) : list;
+    return [...base].sort((a, b) => b.persentase - a.persentase);
+  }, [data, q]);
 
   return (
     <DrawerShell
       open={open}
       onOpenChange={onOpenChange}
-      title="Perlu Perhatian"
-      description="Item yang membutuhkan tindak lanjut segera"
+      title="Progress Keseluruhan"
+      description={`${items.length} kegiatan diurutkan progres tertinggi`}
     >
-      <SectionTitle>Kegiatan Terlambat ({terlambat.length})</SectionTitle>
-      {terlambat.length === 0 ? (
-        <EmptyLine text="Tidak ada kegiatan terlambat." />
-      ) : (
-        <ul className="space-y-1.5">
-          {terlambat.slice(0, 6).map((k) => (
-            <li key={k.id}>
-              <button
-                type="button"
-                onClick={() => go(() => navigate({ to: "/kegiatan/$id", params: { id: k.id } }))}
-                className="flex w-full items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-left transition hover:bg-destructive/10"
-              >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-foreground">{k.nama}</p>
-                  <p className="text-[11px] text-muted-foreground">Deadline {fmtDate(k.deadline)} · {k.persentase}%</p>
+      <SearchBox value={q} onChange={setQ} placeholder="Cari kegiatan…" />
+      <ul className="mt-3 space-y-2">
+        {items.length === 0 && <EmptyLine text="Belum ada kegiatan." />}
+        {items.map((k) => (
+          <li key={k.id}>
+            <Link
+              to="/kegiatan/$id"
+              params={{ id: k.id }}
+              onClick={() => onOpenChange(false)}
+              className="group block rounded-lg border border-border bg-card p-3 transition hover:border-primary/40 hover:shadow-soft"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="line-clamp-2 flex-1 text-sm font-semibold text-foreground group-hover:text-primary">{k.nama}</p>
+                <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold", statusTone(k.status))}>{k.status}</span>
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn(
+                      "h-full rounded-full",
+                      k.persentase >= 80 ? "bg-success" : k.persentase >= 40 ? "bg-primary" : "bg-destructive",
+                    )}
+                    style={{ width: `${k.persentase}%` }}
+                  />
                 </div>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <SectionTitle>Petugas Progres Rendah ({petugasLow.length})</SectionTitle>
-      <PetugasList list={petugasLow} tone="destructive" onClose={close} />
-
-      <SectionTitle>Wilayah Progres Rendah ({wilayahLow.length})</SectionTitle>
-      {wilayahLow.length === 0 ? (
-        <EmptyLine text="Semua wilayah sudah baik." />
-      ) : (
-        <ul className="space-y-1.5">
-          {wilayahLow.map((w) => (
-            <WilayahRow
-              key={`atn-${w.level}-${w.nama}`}
-              w={w}
-              lowlight
-              onClick={() => go(() => navigate({ to: "/wilayah", search: { q: w.nama } as never }))}
-            />
-          ))}
-        </ul>
-      )}
-
-      <SectionTitle>Sinkronisasi Gagal ({syncFailed ?? 0})</SectionTitle>
-      {!syncFailed ? (
-        <EmptyLine text="Semua sinkronisasi berhasil." />
-      ) : (
-        <button
-          type="button"
-          onClick={() => go(() => navigate({ to: "/sinkronisasi" }))}
-          className="flex w-full items-center gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2 text-left transition hover:bg-warning/10"
-        >
-          <RefreshCw className="h-4 w-4 text-warning-foreground" />
-          <span className="text-sm">Lihat log sinkronisasi</span>
-        </button>
-      )}
+                <span className="w-10 text-right text-[11px] font-semibold tabular-nums">{k.persentase}%</span>
+              </div>
+              <div className="mt-2 flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Clock className="h-3 w-3" /> {fmtDate(k.deadline)}
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </DrawerShell>
   );
 }
+
 
 /* ============ helpers ============ */
 function SectionTitle({ children }: { children: React.ReactNode }) {
