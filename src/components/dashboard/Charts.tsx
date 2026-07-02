@@ -24,7 +24,7 @@ ChartJS.register(
   Filler,
 );
 
-// Palet resmi SIMOBPS — putih + oranye + warna status
+// Palet resmi BAGA (Beranda Kegiatan) — putih + oranye + warna status
 const PRIMARY = "#F59E0B";   // Primary Orange
 const SECONDARY = "#FDBA74"; // Secondary Orange (lebih lembut)
 const SUCCESS = "#16a34a";   // Hijau (Selesai)

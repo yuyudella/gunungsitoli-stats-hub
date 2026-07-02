@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SIMOBPS — Sistem Monitoring BPS Kota Gunungsitoli" },
+      { title: "BAGA (Beranda Kegiatan) — BPS Kota Gunungsitoli" },
       { name: "description", content: "Sistem Monitoring kegiatan statistik BPS Kota Gunungsitoli." },
       { name: "author", content: "BPS Kota Gunungsitoli" },
-      { property: "og:title", content: "SIMOBPS — Sistem Monitoring BPS Kota Gunungsitoli" },
+      { property: "og:title", content: "BAGA (Beranda Kegiatan) — BPS Kota Gunungsitoli" },
       { property: "og:description", content: "Pantau progres kegiatan, wilayah, dan petugas BPS Kota Gunungsitoli." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

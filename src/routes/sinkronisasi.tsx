@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/sinkronisasi")({
   head: () => ({
     meta: [
-      { title: "Sinkronisasi — SIMOBPS" },
+      { title: "Sinkronisasi — BAGA" },
       { name: "description", content: "Sinkronisasi data dari Google Drive dan Google Sheets." },
     ],
   }),

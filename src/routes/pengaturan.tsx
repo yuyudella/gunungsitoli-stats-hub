@@ -66,7 +66,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/pengaturan")({
   head: () => ({
     meta: [
-      { title: "Pengaturan — SIMOBPS" },
+      { title: "Pengaturan — BAGA" },
       { name: "description", content: "Pengaturan sistem dan integrasi Google." },
     ],
   }),
@@ -141,7 +141,7 @@ function PengaturanInner() {
     <div className="animate-fade-up space-y-6">
       <PageHeader
         title="Pengaturan Sistem"
-        description="Kelola integrasi, sistem, hak akses, dan tampilan SIMOBPS."
+        description="Kelola integrasi, sistem, hak akses, dan tampilan BAGA."
         icon={<SettingsIcon className="h-5 w-5" />}
       />
 
@@ -149,7 +149,7 @@ function PengaturanInner() {
       <SectionCard
         icon={<HardDrive className="h-[18px] w-[18px]" />}
         title="Integrasi Google Drive"
-        subtitle="Hubungkan SIMOBPS ke folder Google Drive berisi spreadsheet kegiatan."
+        subtitle="Hubungkan BAGA ke folder Google Drive berisi spreadsheet kegiatan."
       >
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatusCard label="Google Drive" status={data?.integration.drive} detail={data?.integration.details.drive} />
@@ -253,7 +253,7 @@ function PengaturanInner() {
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <InfoRow icon={<Building2 className="h-4 w-4" />} label="Nama Instansi" value="BPS Kota Gunungsitoli" />
-          <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Nama Sistem" value={data?.system.appName ?? "SIMOBPS"} />
+          <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Nama Sistem" value={data?.system.appName ?? "BAGA"} />
           <InfoRow icon={<KeyRound className="h-4 w-4" />} label="Versi Aplikasi" value={data?.system.version ?? "v1.0"} />
           <InfoRow icon={<Clock className="h-4 w-4" />} label="Zona Waktu" value="WIB (UTC+7)" />
           <InfoRow
@@ -295,7 +295,7 @@ function PengaturanInner() {
       <SectionCard
         icon={<ShieldCheck className="h-[18px] w-[18px]" />}
         title="Hak Akses"
-        subtitle="Peran pengguna dan cakupan akses pada SIMOBPS."
+        subtitle="Peran pengguna dan cakupan akses pada BAGA."
       >
         <div className="grid gap-3 sm:grid-cols-3">
           <RoleCard
@@ -323,10 +323,10 @@ function PengaturanInner() {
       <SectionCard
         icon={<Info className="h-[18px] w-[18px]" />}
         title="Tentang Sistem"
-        subtitle="Informasi rilis SIMOBPS."
+        subtitle="Informasi rilis BAGA."
       >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Aplikasi" value="SIMOBPS" />
+          <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Aplikasi" value="BAGA" />
           <InfoRow icon={<KeyRound className="h-4 w-4" />} label="Versi" value={data?.system.version ?? "v1.0"} />
           <InfoRow icon={<Clock className="h-4 w-4" />} label="Tanggal Build" value={new Date().toLocaleDateString("id-ID", { year: "numeric", month: "long" })} />
           <InfoRow icon={<UsersIcon className="h-4 w-4" />} label="Developer" value="Tim IT BPS Kota Gunungsitoli" />
@@ -462,7 +462,7 @@ function TampilanSection() {
     <SectionCard
       icon={<Palette className="h-[18px] w-[18px]" />}
       title="Tampilan"
-      subtitle="Sesuaikan tema dan palet warna SIMOBPS."
+      subtitle="Sesuaikan tema dan palet warna BAGA."
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-border bg-muted/30 p-3">

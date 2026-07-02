@@ -5,6 +5,7 @@ import { useTheme } from "@/lib/theme";
 import { labelForPath } from "@/lib/nav";
 import { Button } from "@/components/ui/button";
 import { GlobalSearch } from "@/components/layout/GlobalSearch";
+import { NotificationCenter } from "@/components/layout/NotificationCenter";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +39,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       </button>
 
       <div className="hidden min-w-0 items-center gap-1.5 text-[13px] sm:flex">
-        <Link to="/" className="text-muted-foreground hover:text-foreground">SIMOBPS</Link>
+        <Link to="/" className="text-muted-foreground hover:text-foreground">BAGA</Link>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
         <span className="truncate font-medium text-foreground">{crumb}</span>
       </div>
@@ -46,6 +47,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       <GlobalSearch />
 
       <div className="ml-auto flex items-center gap-1 md:ml-0">
+        <NotificationCenter />
         <button
           type="button"
           onClick={toggle}

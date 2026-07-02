@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Inbox, Map as MapIcon, MapPin, Search, Users, ClipboardList, Layers } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Pagination } from "@/components/common/Pagination";
@@ -11,9 +11,13 @@ import { getWilayahAggregate } from "@/lib/wilayah.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/wilayah")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    q: typeof s.q === "string" ? s.q : undefined,
+    level: typeof s.level === "string" ? s.level : undefined,
+  }),
   head: () => ({
     meta: [
-      { title: "Monitoring Wilayah — SIMOBPS" },
+      { title: "Monitoring Wilayah — BAGA" },
       { name: "description", content: "Monitoring progres kegiatan per wilayah kecamatan." },
     ],
   }),
@@ -23,11 +27,17 @@ export const Route = createFileRoute("/wilayah")({
 const PAGE_SIZE = 25;
 
 function WilayahPage() {
+  const search = Route.useSearch();
   const { data, isLoading } = useQuery({ queryKey: ["wilayah-agg"], queryFn: () => getWilayahAggregate() });
   const all = data ?? [];
-  const [q, setQ] = useState("");
-  const [level, setLevel] = useState("");
+  const [q, setQ] = useState(search.q ?? "");
+  const [level, setLevel] = useState(search.level ?? "");
   const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (search.q !== undefined) setQ(search.q);
+    if (search.level !== undefined) setLevel(search.level);
+    setPage(1);
+  }, [search.q, search.level]);
   const levels = useMemo(() => Array.from(new Set(all.map((w) => w.level))).sort(), [all]);
   const summary = useMemo(() => {
     const byLevel = new Map<string, number>();

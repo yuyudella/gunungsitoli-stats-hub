@@ -6,15 +6,15 @@ import { AuthGate } from "@/components/common/AuthGate";
 export const Route = createFileRoute("/pengguna")({
   head: () => ({
     meta: [
-      { title: "Pengguna — SIMOBPS" },
-      { name: "description", content: "Manajemen pengguna SIMOBPS." },
+      { title: "Pengguna — BAGA" },
+      { name: "description", content: "Manajemen pengguna BAGA." },
     ],
   }),
   component: PenggunaPage,
 });
 
 const DEMO = [
-  { username: "admin", nama: "Administrator SIMOBPS", role: "Admin" },
+  { username: "admin", nama: "Administrator BAGA", role: "Admin" },
   { username: "pengguna", nama: "Pegawai BPS", role: "Pengguna" },
 ];
 
@@ -24,7 +24,7 @@ function PenggunaPage() {
       <div className="animate-fade-up">
         <PageHeader
           title="Manajemen Pengguna"
-          description="Daftar pengguna SIMOBPS."
+          description="Daftar pengguna BAGA."
           icon={<Users className="h-5 w-5" />}
         />
         <div className="grid gap-3 sm:grid-cols-2">

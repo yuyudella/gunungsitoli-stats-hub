@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   ClipboardList,
   LayoutDashboard,
   ArrowRight,
   TrendingUp,
   Activity,
-  CheckCircle2,
+  MapPin,
   Users,
   AlertTriangle,
 } from "lucide-react";
@@ -17,14 +18,30 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { getDashboardData } from "@/lib/dashboard.functions";
+import { getWilayahAggregate } from "@/lib/wilayah.functions";
+import {
+  KegiatanAktifDrawer,
+  ProgressWilayahDrawer,
+  PetugasAktifDrawer,
+  PerluPerhatianDrawer,
+  useWilayahByLevel,
+  type WilayahLevel,
+} from "@/components/dashboard/DashboardDrawers";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — SIMOBPS" },
+      { title: "Dashboard — BAGA" },
       { name: "description", content: "Ringkasan monitoring kegiatan statistik BPS Kota Gunungsitoli." },
-      { property: "og:title", content: "Dashboard SIMOBPS" },
+      { property: "og:title", content: "Dashboard BAGA" },
       { property: "og:description", content: "Pantau ringkasan kegiatan, target, dan realisasi." },
     ],
   }),
@@ -36,6 +53,21 @@ function DashboardPage() {
     queryKey: ["dashboard"],
     queryFn: () => getDashboardData(),
   });
+  const { data: wilayahAgg } = useQuery({
+    queryKey: ["wilayah-agg"],
+    queryFn: () => getWilayahAggregate(),
+  });
+
+  const [openKeg, setOpenKeg] = useState(false);
+  const [openWil, setOpenWil] = useState(false);
+  const [openPtg, setOpenPtg] = useState(false);
+  const [openAtn, setOpenAtn] = useState(false);
+  const [wilLevel, setWilLevel] = useState<WilayahLevel>("Semua");
+
+  const filteredWil = useWilayahByLevel(wilayahAgg, wilLevel);
+  const progressWilLevel = filteredWil.length
+    ? Math.round(filteredWil.reduce((a, b) => a + b.progres, 0) / filteredWil.length)
+    : 0;
 
   const list = data?.kegiatan ?? [];
   const recent = [...list]
@@ -49,6 +81,18 @@ function DashboardPage() {
   const syncLabel = kpi?.syncTerakhir
     ? new Date(kpi.syncTerakhir).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })
     : "Belum disinkron";
+
+  // Perlu perhatian: terlambat + petugas low + wilayah low
+  const petugasLowCount = (() => {
+    const map = new Map<string, { total: number; count: number }>();
+    for (const k of list) for (const n of k.petugas_names) {
+      const cur = map.get(n) ?? { total: 0, count: 0 };
+      cur.total += k.persentase; cur.count += 1; map.set(n, cur);
+    }
+    return Array.from(map.values()).filter((v) => v.count && Math.round(v.total / v.count) < 40).length;
+  })();
+  const wilayahLowCount = (wilayahAgg ?? []).filter((w) => w.progres < 40).length;
+  const attentionCount = (kpi?.terlambat ?? 0) + petugasLowCount + wilayahLowCount;
 
   const top = [...list].sort((a, b) => b.target - a.target).slice(0, 8);
   const chartLabels = top.map((k) => (k.nama.length > 18 ? k.nama.slice(0, 16) + "…" : k.nama));
@@ -73,10 +117,49 @@ function DashboardPage() {
         </section>
       ) : (
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiCard label="Kegiatan Aktif" value={kpi.berjalan} icon={Activity} tone="primary" hint={`Sinkron: ${syncLabel}`} />
-          <KpiCard label="Wilayah Selesai" value={kpi.wilayahSelesai} icon={CheckCircle2} tone="success" />
-          <KpiCard label="Petugas Aktif" value={kpi.jumlahPetugas} icon={Users} tone="accent" />
-          <KpiCard label="Kegiatan Terlambat" value={kpi.terlambat} icon={AlertTriangle} tone="destructive" />
+          <KpiCard
+            label="Kegiatan Aktif"
+            value={kpi.berjalan + kpi.terlambat}
+            icon={Activity}
+            tone="primary"
+            hint={`Sinkron: ${syncLabel}`}
+            onClick={() => setOpenKeg(true)}
+          />
+          <KpiCard
+            label="Progress Wilayah"
+            value={`${progressWilLevel}%`}
+            icon={MapPin}
+            tone="success"
+            onClick={() => setOpenWil(true)}
+            footer={
+              <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                <Select value={wilLevel} onValueChange={(v) => setWilLevel(v as WilayahLevel)}>
+                  <SelectTrigger className="h-7 w-full text-[11px]"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Semua">Semua</SelectItem>
+                    <SelectItem value="Kecamatan">Kecamatan</SelectItem>
+                    <SelectItem value="Desa">Desa</SelectItem>
+                    <SelectItem value="SLS">SLS</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            }
+          />
+          <KpiCard
+            label="Petugas Aktif"
+            value={kpi.jumlahPetugas}
+            icon={Users}
+            tone="accent"
+            onClick={() => setOpenPtg(true)}
+          />
+          <KpiCard
+            label="Perlu Perhatian"
+            value={attentionCount}
+            icon={AlertTriangle}
+            tone="destructive"
+            hint={`${kpi.terlambat} terlambat · ${petugasLowCount} petugas · ${wilayahLowCount} wilayah`}
+            onClick={() => setOpenAtn(true)}
+          />
         </section>
       )}
 
@@ -177,6 +260,18 @@ function DashboardPage() {
           </div>
         )}
       </section>
+
+      {/* Drawers */}
+      <KegiatanAktifDrawer open={openKeg} onOpenChange={setOpenKeg} data={data} />
+      <ProgressWilayahDrawer
+        open={openWil}
+        onOpenChange={setOpenWil}
+        wilayah={wilayahAgg}
+        level={wilLevel}
+        onLevelChange={setWilLevel}
+      />
+      <PetugasAktifDrawer open={openPtg} onOpenChange={setOpenPtg} data={data} />
+      <PerluPerhatianDrawer open={openAtn} onOpenChange={setOpenAtn} data={data} wilayah={wilayahAgg} syncFailed={0} />
     </div>
   );
 }

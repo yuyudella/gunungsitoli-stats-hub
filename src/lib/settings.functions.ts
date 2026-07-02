@@ -135,7 +135,7 @@ export const getSettingsBundle = createServerFn({ method: "GET" }).handler(
 
     return {
       system: {
-        appName: "SIMOBPS",
+        appName: "BAGA",
         version: "3B.0",
         status: dbOk === "ok" && saOk ? "online" : "offline",
         database: dbOk,

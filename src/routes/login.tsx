@@ -10,8 +10,8 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Masuk — SIMOBPS" },
-      { name: "description", content: "Masuk ke SIMOBPS BPS Kota Gunungsitoli." },
+      { title: "Masuk — BAGA" },
+      { name: "description", content: "Masuk ke BAGA BPS Kota Gunungsitoli." },
     ],
   }),
   component: LoginPage,
@@ -35,7 +35,7 @@ function LoginPage() {
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-soft">
             <BarChart3 className="h-6 w-6" />
           </span>
-          <h1 className="mt-4 text-xl font-bold tracking-tight">Masuk ke SIMOBPS</h1>
+          <h1 className="mt-4 text-xl font-bold tracking-tight">Masuk ke BAGA</h1>
           <p className="mt-1 text-sm text-muted-foreground">BPS Kota Gunungsitoli</p>
         </div>
 

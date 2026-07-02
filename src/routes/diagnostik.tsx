@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/diagnostik")({
   head: () => ({
     meta: [
-      { title: "Diagnostik Integrasi — SIMOBPS" },
+      { title: "Diagnostik Integrasi — BAGA" },
       { name: "description", content: "Status integrasi Google Drive & Sheets." },
     ],
   }),

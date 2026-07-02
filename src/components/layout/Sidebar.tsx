@@ -35,8 +35,8 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
         </div>
         {!collapsed && (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold tracking-tight">SIMOBPS</p>
-            <p className="truncate text-[11px] text-muted-foreground">BPS Kota Gunungsitoli</p>
+            <p className="truncate text-sm font-bold tracking-tight">BAGA</p>
+            <p className="truncate text-[11px] text-muted-foreground">Beranda Kegiatan · BPS Gunungsitoli</p>
           </div>
         )}
         <button
@@ -82,7 +82,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
       </nav>
 
       <div className={cn("border-t border-sidebar-border p-3 text-[11px] text-muted-foreground", collapsed && "text-center")}>
-        {collapsed ? "v1.0" : "SIMOBPS · v1.0"}
+        {collapsed ? "v1.0" : "BAGA · v1.0"}
       </div>
     </aside>
   );

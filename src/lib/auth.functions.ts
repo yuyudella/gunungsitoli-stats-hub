@@ -12,7 +12,7 @@ export interface SessionUser {
 const DEMO_USERS: Record<string, { password: string; user: SessionUser }> = {
   admin: {
     password: "admin123",
-    user: { username: "admin", nama_lengkap: "Administrator SIMOBPS", role: "admin" },
+    user: { username: "admin", nama_lengkap: "Administrator BAGA", role: "admin" },
   },
   pengguna: {
     password: "pengguna123",
