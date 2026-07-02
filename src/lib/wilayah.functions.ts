@@ -21,7 +21,7 @@ export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
     const [{ data: spreadsheets }, { data: rows }, { data: kegList }, { data: petugas }] = await Promise.all([
       supabaseAdmin.from("spreadsheets").select("id").neq("status", "archived"),
       supabaseAdmin.from("progress_wilayah").select("spreadsheet_id,nama_wilayah,target,realisasi,last_update"),
-      supabaseAdmin.from("kegiatan").select("spreadsheet_id,level_wilayah,nama_kegiatan"),
+      supabaseAdmin.from("kegiatan").select("spreadsheet_id,level_wilayah,nama"),
       supabaseAdmin.from("progress_petugas").select("spreadsheet_id,nama_petugas,wilayah_tugas"),
     ]);
     const active = new Set((spreadsheets ?? []).map((s) => s.id));
@@ -29,7 +29,7 @@ export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
       (kegList ?? []).map((k) => [k.spreadsheet_id, normalizeLevel(k.level_wilayah)]),
     );
     const namaKegMap = new Map<string, string>(
-      (kegList ?? []).map((k) => [k.spreadsheet_id, (k as { nama_kegiatan?: string }).nama_kegiatan ?? ""]),
+      (kegList ?? []).map((k) => [k.spreadsheet_id, k.nama ?? ""]),
     );
     const map = new Map<string, WilayahAggregate & { _petugas: Set<string>; _kegiatan: Set<string> }>();
     for (const r of rows ?? []) {
