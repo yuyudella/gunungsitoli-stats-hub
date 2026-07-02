@@ -62,6 +62,7 @@ function DashboardPage() {
   const [openPtg, setOpenPtg] = useState(false);
   const [openAll, setOpenAll] = useState(false);
   const [wilLevel, setWilLevel] = useState<WilayahLevel>("Kecamatan");
+  const navigate = useNavigate();
 
   const filteredWil = useWilayahByLevel(wilayahAgg, wilLevel);
   const progressWilLevel = filteredWil.length
