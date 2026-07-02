@@ -52,7 +52,7 @@ function DrawerShell({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-[460px]"
+        className="flex w-full flex-col gap-0 p-0 sm:max-w-[520px]"
       >
         <SheetHeader className="border-b border-border px-5 py-4">
           <SheetTitle className="text-base font-semibold">{title}</SheetTitle>

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeft, ClipboardList, Inbox, MapPin, Users, Target, TrendingUp,
   CalendarClock, Activity, RefreshCw, AlertCircle,
-  History, Trophy, MinusCircle,
+  History, Trophy, MinusCircle, CalendarDays, Timer,
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -101,6 +101,24 @@ function KegiatanDetailPage() {
 
   const sisaTarget = Math.max(0, k.target - k.realisasi);
 
+  // Sisa waktu (hari) berdasarkan deadline
+  const sisaWaktuLabel = (() => {
+    if (!k.deadline) return "—";
+    const ms = new Date(k.deadline).getTime() - Date.now();
+    const days = Math.ceil(ms / (24 * 3600 * 1000));
+    if (days > 1) return `${days} hari lagi`;
+    if (days === 1) return "Besok";
+    if (days === 0) return "Hari ini";
+    return `Lewat ${Math.abs(days)} hari`;
+  })();
+
+  const syncTerakhir = (() => {
+    const last = history[0];
+    if (!last) return "—";
+    const d = new Date(last.waktu);
+    return d.toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  })();
+
   const sortedWilayah = [...wilayahData].sort((a, b) => b.pct - a.pct);
 
   return (
@@ -122,15 +140,17 @@ function KegiatanDetailPage() {
           {k.tahun && <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Tahun {k.tahun}</span>}
           <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Level: {level}</span>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
           <Kpi icon={Activity} label="Progress" value={k.has_target ? `${k.persentase}%` : "—"} />
           <Kpi icon={Target} label="Target" value={k.has_target ? k.target.toLocaleString("id-ID") : "—"} />
           <Kpi icon={TrendingUp} label="Realisasi" value={k.realisasi.toLocaleString("id-ID")} />
           <Kpi icon={MinusCircle} label="Sisa Target" value={k.has_target ? sisaTarget.toLocaleString("id-ID") : "—"} />
+          <Kpi icon={Timer} label="Sisa Waktu" value={sisaWaktuLabel} />
+          <Kpi icon={CalendarDays} label="Tanggal Mulai" value={k.tanggal_mulai ? new Date(k.tanggal_mulai).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
+          <Kpi icon={CalendarClock} label="Deadline" value={k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
           <Kpi icon={MapPin} label={`Jumlah ${level}`} value={k.jumlah_wilayah.toLocaleString("id-ID")} />
           <Kpi icon={Users} label="Jumlah Petugas" value={k.jumlah_petugas.toLocaleString("id-ID")} />
-          <Kpi icon={CalendarClock} label="Deadline" value={k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
-          <Kpi icon={History} label="Last Update" value={k.last_update ? new Date(k.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"} />
+          <Kpi icon={History} label="Sinkronisasi Terakhir" value={syncTerakhir} />
         </div>
       </section>
 

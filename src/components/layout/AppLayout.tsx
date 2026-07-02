@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Sidebar } from "./Sidebar";
 import { Navbar } from "./Navbar";
+import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { cn } from "@/lib/utils";
 
 export function AppLayout({ children }: { children: ReactNode }) {
@@ -47,7 +48,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
             }
           }}
         />
-        <main className={cn("flex-1 px-3 py-4 md:px-6 md:py-5")}>{children}</main>
+        <main className={cn("flex-1 px-3 py-4 md:px-6 md:py-5")}>
+          <Breadcrumb />
+          {children}
+        </main>
       </div>
     </div>
   );
