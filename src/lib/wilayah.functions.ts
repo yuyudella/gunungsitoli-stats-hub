@@ -49,6 +49,7 @@ export const getWilayahAggregate = createServerFn({ method: "GET" }).handler(
     // latest sync per spreadsheet
     const syncMap = new Map<string, { status: string; waktu: string }>();
     for (const s of syncLogs ?? []) {
+      if (!s.spreadsheet_id || !s.waktu) continue;
       if (!syncMap.has(s.spreadsheet_id)) syncMap.set(s.spreadsheet_id, { status: s.status ?? "", waktu: s.waktu });
     }
     const map = new Map<string, WilayahAggregate & { _petugas: Set<string>; _kegiatan: Set<string>; _keg: Map<string, WilayahKegiatanItem> }>();
