@@ -9,7 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as WilayahRouteImport } from './routes/wilayah'
 import { Route as SinkronisasiRouteImport } from './routes/sinkronisasi'
 import { Route as PenggunaRouteImport } from './routes/pengguna'
 import { Route as PengaturanRouteImport } from './routes/pengaturan'
@@ -22,11 +21,6 @@ import { Route as KegiatanIdRouteImport } from './routes/kegiatan.$id'
 import { Route as DetailKegiatanIdRouteImport } from './routes/detail-kegiatan.$id'
 import { Route as ApiPublicSyncRouteImport } from './routes/api/public/sync'
 
-const WilayahRoute = WilayahRouteImport.update({
-  id: '/wilayah',
-  path: '/wilayah',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SinkronisasiRoute = SinkronisasiRouteImport.update({
   id: '/sinkronisasi',
   path: '/sinkronisasi',
@@ -91,7 +85,6 @@ export interface FileRoutesByFullPath {
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
-  '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
   '/kegiatan/': typeof KegiatanIndexRoute
@@ -104,7 +97,6 @@ export interface FileRoutesByTo {
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
-  '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
   '/kegiatan': typeof KegiatanIndexRoute
@@ -119,7 +111,6 @@ export interface FileRoutesById {
   '/pengaturan': typeof PengaturanRoute
   '/pengguna': typeof PenggunaRoute
   '/sinkronisasi': typeof SinkronisasiRoute
-  '/wilayah': typeof WilayahRoute
   '/detail-kegiatan/$id': typeof DetailKegiatanIdRoute
   '/kegiatan/$id': typeof KegiatanIdRoute
   '/kegiatan/': typeof KegiatanIndexRoute
@@ -135,7 +126,6 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
-    | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
     | '/kegiatan/'
@@ -148,7 +138,6 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
-    | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
     | '/kegiatan'
@@ -162,7 +151,6 @@ export interface FileRouteTypes {
     | '/pengaturan'
     | '/pengguna'
     | '/sinkronisasi'
-    | '/wilayah'
     | '/detail-kegiatan/$id'
     | '/kegiatan/$id'
     | '/kegiatan/'
@@ -177,20 +165,12 @@ export interface RootRouteChildren {
   PengaturanRoute: typeof PengaturanRoute
   PenggunaRoute: typeof PenggunaRoute
   SinkronisasiRoute: typeof SinkronisasiRoute
-  WilayahRoute: typeof WilayahRoute
   DetailKegiatanIdRoute: typeof DetailKegiatanIdRoute
   ApiPublicSyncRoute: typeof ApiPublicSyncRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/wilayah': {
-      id: '/wilayah'
-      path: '/wilayah'
-      fullPath: '/wilayah'
-      preLoaderRoute: typeof WilayahRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/sinkronisasi': {
       id: '/sinkronisasi'
       path: '/sinkronisasi'
@@ -293,7 +273,6 @@ const rootRouteChildren: RootRouteChildren = {
   PengaturanRoute: PengaturanRoute,
   PenggunaRoute: PenggunaRoute,
   SinkronisasiRoute: SinkronisasiRoute,
-  WilayahRoute: WilayahRoute,
   DetailKegiatanIdRoute: DetailKegiatanIdRoute,
   ApiPublicSyncRoute: ApiPublicSyncRoute,
 }
