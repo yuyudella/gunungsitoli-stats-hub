@@ -156,7 +156,6 @@ function KegiatanDetailPage() {
           <TabsTrigger value="wilayah">{level} ({wilayah.length})</TabsTrigger>
           <TabsTrigger value="petugas">Petugas ({petugasAgg.length})</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="riwayat">Riwayat Sinkronisasi</TabsTrigger>
         </TabsList>
 
         {/* Tab Wilayah */}
@@ -322,50 +321,6 @@ function KegiatanDetailPage() {
           </section>
         </TabsContent>
 
-        {/* Tab Riwayat Sinkronisasi */}
-        <TabsContent value="riwayat" className="mt-6">
-          <section className="rounded-2xl border border-border bg-card shadow-soft">
-            {history.length === 0 ? (
-              <div className="p-6"><p className="text-sm text-muted-foreground">Belum ada riwayat sinkronisasi untuk kegiatan ini.</p></div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full table-fixed text-sm">
-                  <colgroup>
-                    <col style={{ width: "35%" }} />
-                    <col style={{ width: "20%" }} />
-                    <col style={{ width: "20%" }} />
-                    <col style={{ width: "25%" }} />
-                  </colgroup>
-                  <thead>
-                    <tr className="border-b border-border text-xs uppercase tracking-wider text-muted-foreground">
-                      <th className="h-11 px-4 text-left font-medium">Tanggal</th>
-                      <th className="h-11 px-4 text-left font-medium">Durasi</th>
-                      <th className="h-11 px-4 text-left font-medium">Status</th>
-                      <th className="h-11 px-4 text-left font-medium">Keterangan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {history.map((h, i) => {
-                      const ok = h.status === "success";
-                      return (
-                        <tr key={i} className="h-14 border-b border-border align-middle">
-                          <td className="px-4 text-foreground">{fmtDateTime(h.waktu)}</td>
-                          <td className="px-4 tabular-nums text-muted-foreground">{h.durasi_ms != null ? `${(h.durasi_ms / 1000).toFixed(2)}s` : "—"}</td>
-                          <td className="px-4">
-                            <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold", ok ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>
-                              {ok ? "Berhasil" : "Gagal"}
-                            </span>
-                          </td>
-                          <td className="truncate px-4 text-xs text-muted-foreground">{h.pesan_error ?? (ok ? "Sinkronisasi berhasil" : "—")}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </TabsContent>
       </Tabs>
     </div>
   );

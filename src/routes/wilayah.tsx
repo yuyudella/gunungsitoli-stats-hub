@@ -264,11 +264,10 @@ function WilayahTable({
     <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
       <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
         <colgroup>
-          <col style={{ width: "34%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "22%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "10%" }} />
+          <col style={{ width: "38%" }} />
+          <col style={{ width: "14%" }} />
+          <col style={{ width: "24%" }} />
+          <col style={{ width: "14%" }} />
           <col style={{ width: "10%" }} />
         </colgroup>
         <thead className="sticky top-0 z-10 bg-muted text-[11px] uppercase tracking-wide text-muted-foreground shadow-[0_1px_0_0_hsl(var(--border))]">
@@ -278,7 +277,6 @@ function WilayahTable({
             <th className="px-4 text-left align-middle font-medium">Progress</th>
             <th className="px-4 text-left align-middle font-medium">Status</th>
             <th className="px-4 text-left align-middle font-medium">Petugas</th>
-            <th className="px-4 text-left align-middle font-medium">Sinkronisasi</th>
           </tr>
         </thead>
         <tbody>
@@ -308,11 +306,6 @@ function WilayahTable({
                   <Users className="h-3.5 w-3.5" />
                   {w.jumlah_petugas.toLocaleString("id-ID")} petugas
                 </span>
-              </td>
-              <td className="px-4 align-middle text-xs text-muted-foreground">
-                {w.last_update
-                  ? new Date(w.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-                  : <span className="italic">Belum sinkron</span>}
               </td>
             </tr>
           ))}
