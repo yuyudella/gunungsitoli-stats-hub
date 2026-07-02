@@ -319,9 +319,12 @@ export function AnalysisChart() {
                     {
                       label: "Realisasi (%)",
                       data: bars.items.map((b) => b.pct),
-                      backgroundColor: bars.items.map((_, i) =>
-                        `hsl(var(--primary) / ${0.45 + 0.5 * (1 - i / Math.max(bars.items.length - 1, 1))})`,
-                      ),
+                      backgroundColor: bars.items.map((_, i) => {
+                        const t = 1 - i / Math.max(bars.items.length - 1, 1);
+                        const alpha = 0.4 + 0.55 * t;
+                        return `rgba(245, 158, 11, ${alpha.toFixed(2)})`;
+                      }),
+                      hoverBackgroundColor: "#F59E0B",
                       borderRadius: 6,
                       borderSkipped: false,
                     },
