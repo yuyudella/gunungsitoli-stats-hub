@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, ClipboardList, User, MapPin, Calendar, Hash } from "lucide-react";
+import { Search, ClipboardList, User, MapPin, Calendar, Hash, Activity } from "lucide-react";
 import { getDashboardData } from "@/lib/dashboard.functions";
 import { cn } from "@/lib/utils";
 
 type Hit = {
-  kind: "kegiatan" | "pj" | "petugas" | "wilayah" | "tahun";
+  kind: "kegiatan" | "pj" | "petugas" | "wilayah" | "tahun" | "status";
   label: string;
   sub?: string;
   to: () => void;
@@ -77,6 +77,15 @@ export function GlobalSearch() {
       if (String(t).includes(term)) {
         out.push({
           kind: "tahun", label: String(t), sub: "Tahun",
+          to: () => navigate({ to: "/kegiatan" }),
+        });
+      }
+    }
+    // Status
+    for (const s of data.facets.status) {
+      if (s.toLowerCase().includes(term)) {
+        out.push({
+          kind: "status", label: s, sub: "Status Kegiatan",
           to: () => navigate({ to: "/kegiatan" }),
         });
       }
@@ -173,6 +182,7 @@ function kindLabel(k: Hit["kind"]) {
     : k === "pj" ? "Penanggung Jawab"
     : k === "petugas" ? "Petugas"
     : k === "wilayah" ? "Wilayah"
+    : k === "status" ? "Status"
     : "Tahun";
 }
 
@@ -183,5 +193,6 @@ function KindIcon({ kind }: { kind: Hit["kind"] }) {
   if (kind === "petugas") return <User className={cls} />;
   if (kind === "wilayah") return <MapPin className={cls} />;
   if (kind === "tahun") return <Calendar className={cls} />;
+  if (kind === "status") return <Activity className={cls} />;
   return <Hash className={cls} />;
 }
