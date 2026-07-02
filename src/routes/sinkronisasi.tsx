@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ExternalLink, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Cloud, ExternalLink, Loader2, RefreshCw, XCircle } from "lucide-react";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { AuthGate } from "@/components/common/AuthGate";
@@ -51,6 +51,10 @@ function SinkronisasiInner() {
 
   const lastRunAt = data?.lastRun.at;
   const apisOk = !!data && data.serviceAccount.ok && data.accessToken.ok && data.driveApi.ok && data.sheetsApi.ok;
+  const driveTotal = data?.drive.total ?? 0;
+  const driveOk = !!data?.drive.ok;
+  const cacheTotal = data?.counts.total ?? 0;
+  const drift = driveOk ? driveTotal - cacheTotal : 0;
 
   return (
     <div className="animate-fade-up">
@@ -80,6 +84,20 @@ function SinkronisasiInner() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   Terakhir disinkron: {lastRunAt ? new Date(lastRunAt).toLocaleString("id-ID") : "Belum pernah"}
                 </p>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Cloud className="h-3.5 w-3.5" />
+                  {driveOk
+                    ? `Google Drive: ${driveTotal} spreadsheet terdeteksi live di folder terhubung`
+                    : `Google Drive: ${data?.drive.error ?? "tidak dapat diakses"}`}
+                </p>
+                {driveOk && drift !== 0 && (
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-warning">
+                    <AlertTriangle className="h-3.5 w-3.5" />
+                    {drift > 0
+                      ? `${drift} spreadsheet baru di Drive belum tersinkron ke cache.`
+                      : `${Math.abs(drift)} spreadsheet ada di cache tapi tidak ditemukan di Drive.`}
+                  </p>
+                )}
               </div>
               <Button disabled={busy} onClick={() => mut.mutate()}>
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
@@ -87,8 +105,9 @@ function SinkronisasiInner() {
               </Button>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-4 text-center">
-              <Stat label="Total" value={data.counts.total} />
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-center">
+              <Stat label="Total di Drive" value={driveTotal} tone={driveOk ? "primary" : "muted"} />
+              <Stat label="Total (cache)" value={data.counts.total} />
               <Stat label="Valid" value={data.counts.valid} tone="success" />
               <Stat label="Invalid" value={data.counts.invalid} tone="destructive" />
               <Stat label="Diarsipkan" value={data.counts.archived} tone="muted" />

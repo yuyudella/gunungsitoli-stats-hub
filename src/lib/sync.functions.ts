@@ -15,6 +15,7 @@ export interface DiagnosticsData {
   driveApi: { ok: boolean; error?: string };
   sheetsApi: { ok: boolean; error?: string };
   counts: { total: number; valid: number; invalid: number; archived: number };
+  drive: { ok: boolean; total: number; error: string | null };
   lastRun: { at: string | null; status: string | null; runId: string | null };
   spreadsheets: Array<{
     id: string;
@@ -39,6 +40,7 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
       driveApi: { ok: false, error: (e as Error).message },
       sheetsApi: { ok: false, error: (e as Error).message },
       counts: { total: 0, valid: 0, invalid: 0, archived: 0 },
+      drive: { ok: false, total: 0, error: (e as Error).message },
       lastRun: { at: null, status: null, runId: null },
       spreadsheets: [],
     };
@@ -46,6 +48,7 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { probeAccessToken, readGoogleCreds } = await import("./google/jwt.server");
   const { probeDrive } = await import("./google/drive.server");
+  const { listSpreadsheetsInFolder } = await import("./google/drive.server");
   const { probeSheets } = await import("./google/sheets.server");
 
   const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? null;
@@ -77,6 +80,23 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
     archived: list.filter((r) => r.status === "archived").length,
   };
 
+  // Live: hitung file spreadsheet aktual dari folder Google Drive
+  let drive: { ok: boolean; total: number; error: string | null } = {
+    ok: false,
+    total: 0,
+    error: folderId ? null : "GOOGLE_DRIVE_FOLDER_ID kosong",
+  };
+  if (folderId && tokProbe.ok && driveProbe.ok) {
+    try {
+      const files = await listSpreadsheetsInFolder(folderId);
+      drive = { ok: true, total: files.length, error: null };
+    } catch (e) {
+      drive = { ok: false, total: 0, error: (e as Error).message };
+    }
+  } else if (folderId) {
+    drive = { ok: false, total: 0, error: tokProbe.error ?? driveProbe.error ?? "Drive tidak dapat diakses" };
+  }
+
   // Counts per spreadsheet from latest log
   const dataCounts = new Map<string, number>();
   const { data: logs } = await supabaseAdmin
@@ -104,6 +124,7 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
     driveApi: driveProbe,
     sheetsApi: sheetsProbe,
     counts,
+    drive,
     lastRun: {
       at: state?.last_run_at ?? null,
       status: state?.last_run_status ?? null,
