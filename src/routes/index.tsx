@@ -5,7 +5,6 @@ import {
   ClipboardList,
   LayoutDashboard,
   ArrowRight,
-  TrendingUp,
   Activity,
   MapPin,
   Users,
