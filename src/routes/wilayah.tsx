@@ -307,11 +307,6 @@ function WilayahTable({
                   {w.jumlah_petugas.toLocaleString("id-ID")} petugas
                 </span>
               </td>
-              <td className="px-4 align-middle text-xs text-muted-foreground">
-                {w.last_update
-                  ? new Date(w.last_update).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })
-                  : <span className="italic">Belum sinkron</span>}
-              </td>
             </tr>
           ))}
         </tbody>
