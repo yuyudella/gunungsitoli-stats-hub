@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import {
   ArrowLeft, ClipboardList, Inbox, MapPin, Users, CalendarClock,
   Activity, RefreshCw, AlertCircle, History, Clock, ChevronDown,
@@ -244,8 +244,8 @@ function KegiatanDetailPage() {
                     {petugasAgg.map((p) => {
                       const active = selectedPetugas === p.nama;
                       return (
+                        <Fragment key={p.nama}>
                         <tr
-                          key={p.nama}
                           onClick={() => setSelectedPetugas(active ? null : p.nama)}
                           className={cn("h-14 cursor-pointer border-b border-border align-middle transition-colors hover:bg-muted/50", active && "bg-primary/5")}
                         >
@@ -263,38 +263,43 @@ function KegiatanDetailPage() {
                             <span className={cn("inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold", statusTone(p.status))}>{p.status}</span>
                           </td>
                         </tr>
+                        {active && selectedP && selectedP.nama === p.nama && (
+                          <tr className="border-b border-border">
+                            <td colSpan={4} className="p-2">
+                              <div className="rounded-xl border border-border bg-muted/20 p-4 text-sm">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <h4 className="text-sm font-semibold text-foreground">Wilayah dikerjakan oleh {selectedP.nama}</h4>
+                                  <span className="text-xs text-muted-foreground">{selectedP.wilayahCount} wilayah</span>
+                                </div>
+                                {selectedP.wilayah.length === 0 ? (
+                                  <p className="mt-3 text-sm italic text-muted-foreground">Tidak ada wilayah yang tercatat.</p>
+                                ) : (
+                                  <ul className="mt-3 space-y-2">
+                                    {selectedP.wilayah.map((wn) => {
+                                      const w = wilayahWithStatus.find((x) => x.nama.toLowerCase() === wn.toLowerCase() || wn.toLowerCase().includes(x.nama.toLowerCase()));
+                                      const pct = w?.pct ?? 0;
+                                      return (
+                                        <li key={wn} className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2 text-sm">
+                                          <span className="min-w-0 flex-1 truncate">{wn}</span>
+                                          <div className="h-1.5 w-40 shrink-0 overflow-hidden rounded-full bg-muted">
+                                            <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent" style={{ width: `${pct}%` }} />
+                                          </div>
+                                          <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums">{pct}%</span>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </tbody>
                 </table>
               </div>
-              {selectedP && (
-                <div className="border-t border-border bg-muted/20 p-5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h4 className="text-sm font-semibold text-foreground">Wilayah dikerjakan oleh {selectedP.nama}</h4>
-                    <span className="text-xs text-muted-foreground">{selectedP.wilayahCount} wilayah</span>
-                  </div>
-                  {selectedP.wilayah.length === 0 ? (
-                    <p className="mt-3 text-sm italic text-muted-foreground">Tidak ada wilayah yang tercatat.</p>
-                  ) : (
-                    <ul className="mt-3 space-y-2">
-                      {selectedP.wilayah.map((wn) => {
-                        const w = wilayahWithStatus.find((x) => x.nama.toLowerCase() === wn.toLowerCase() || wn.toLowerCase().includes(x.nama.toLowerCase()));
-                        const pct = w?.pct ?? 0;
-                        return (
-                          <li key={wn} className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2 text-sm">
-                            <span className="min-w-0 flex-1 truncate">{wn}</span>
-                            <div className="h-1.5 w-40 shrink-0 overflow-hidden rounded-full bg-muted">
-                              <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent" style={{ width: `${pct}%` }} />
-                            </div>
-                            <span className="w-10 shrink-0 text-right text-xs font-semibold tabular-nums">{pct}%</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              )}
             </section>
           )}
         </TabsContent>
