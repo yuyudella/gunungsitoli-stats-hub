@@ -38,7 +38,7 @@ export function Navbar({ onToggleSidebar }: NavbarProps) {
       </button>
 
       <div className="hidden min-w-0 items-center gap-1.5 text-[13px] sm:flex">
-        <Link to="/" className="text-muted-foreground hover:text-foreground">SIMOBPS</Link>
+        <Link to="/" className="text-muted-foreground hover:text-foreground">BAGA</Link>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
         <span className="truncate font-medium text-foreground">{crumb}</span>
       </div>

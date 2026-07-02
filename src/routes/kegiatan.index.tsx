@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/kegiatan/")({
   head: () => ({
     meta: [
-      { title: "Kegiatan — SIMOBPS" },
+      { title: "Kegiatan — BAGA" },
       { name: "description", content: "Daftar seluruh kegiatan statistik BPS Kota Gunungsitoli." },
     ],
   }),

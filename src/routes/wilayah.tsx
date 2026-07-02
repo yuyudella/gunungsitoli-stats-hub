@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/wilayah")({
   head: () => ({
     meta: [
-      { title: "Monitoring Wilayah — SIMOBPS" },
+      { title: "Monitoring Wilayah — BAGA" },
       { name: "description", content: "Monitoring progres kegiatan per wilayah kecamatan." },
     ],
   }),

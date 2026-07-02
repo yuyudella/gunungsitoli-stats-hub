@@ -21,7 +21,7 @@ import type { LucideIcon } from "lucide-react";
 export const Route = createFileRoute("/kegiatan/$id")({
   head: ({ params }) => ({
     meta: [
-      { title: `Detail Kegiatan — SIMOBPS` },
+      { title: `Detail Kegiatan — BAGA` },
       { name: "description", content: `Detail kegiatan ${params.id} BPS Kota Gunungsitoli.` },
     ],
   }),

@@ -24,7 +24,7 @@ export interface ProgressDatum {
   status: string;
 }
 
-// Palet resmi SIMOBPS — Hijau Selesai · Oranye Berjalan · Merah Terlambat · Abu Belum Dimulai
+// Palet resmi BAGA (Beranda Kegiatan) — Hijau Selesai · Oranye Berjalan · Merah Terlambat · Abu Belum Dimulai
 const STATUS_COLOR: Record<string, string> = {
   selesai: "#16a34a",
   berjalan: "#F59E0B",
