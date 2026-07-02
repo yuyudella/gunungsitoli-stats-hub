@@ -193,8 +193,8 @@ export const getDashboardData = createServerFn({ method: "GET" }).handler(async 
     status: Array.from(new Set(list.map((k) => k.status).filter(Boolean))).sort(),
     penanggungJawab: Array.from(new Set(list.map((k) => k.penanggung_jawab).filter((x) => x && x !== "—"))).sort(),
     levelWilayah: Array.from(new Set(list.map((k) => k.level_wilayah).filter(Boolean))).sort(),
-    wilayah: Array.from(new Set((wilayah ?? []).map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean))).sort(),
-    petugas: Array.from(new Set((petugas ?? []).map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))).sort(),
+    wilayah: Array.from(new Set(wilayahActive.map((w) => (w.nama_wilayah ?? "").trim()).filter(Boolean))).sort(),
+    petugas: Array.from(new Set(petugasActive.map((p) => (p.nama_petugas ?? "").trim()).filter(Boolean))).sort(),
   };
 
   return { kpi, kegiatan: list, facets };
