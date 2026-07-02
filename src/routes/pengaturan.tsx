@@ -60,7 +60,7 @@ import {
   getConfigHistory,
   type TestConnectionResult,
 } from "@/lib/settings.functions";
-import { runSync } from "@/lib/sync.functions";
+import { runSync, resetCacheAndSync } from "@/lib/sync.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/pengaturan")({
@@ -98,6 +98,7 @@ function PengaturanInner() {
   const [folderId, setFolderId] = useState("");
   const [testResult, setTestResult] = useState<TestConnectionResult | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [switchDriveOpen, setSwitchDriveOpen] = useState(false);
   const [postSaveOpen, setPostSaveOpen] = useState(false);
   const [syncSummary, setSyncSummary] = useState<{
     status: string; valid: number; invalid: number; archived: number; totalSpreadsheets: number; durasi_ms: number;
@@ -123,6 +124,38 @@ function PengaturanInner() {
     },
     onError: (e: Error) => { toast.error(e.message); setConfirmOpen(false); },
   });
+
+  // Ganti Drive + reset cache + full sync (atomik dari sisi UX)
+  const switchDriveMut = useMutation({
+    mutationFn: async (fid: string) => {
+      await saveFolderId({ data: { folderId: fid } });
+      return resetCacheAndSync();
+    },
+    onSuccess: (s) => {
+      setSyncSummary(s);
+      toast.success(
+        "Google Drive berhasil diperbarui. Cache lama telah dibersihkan secara otomatis dan sistem berhasil membangun ulang seluruh data monitoring dari Google Drive yang aktif.",
+        { duration: 6000 },
+      );
+      setSwitchDriveOpen(false);
+      // Invalidasi seluruh cache client agar halaman lain memakai data baru
+      qc.invalidateQueries({ queryKey: ["settings-bundle"] });
+      qc.invalidateQueries({ queryKey: ["config-history"] });
+      qc.invalidateQueries({ queryKey: ["diagnostics"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+      qc.invalidateQueries({ queryKey: ["kegiatan"] });
+      qc.invalidateQueries({ queryKey: ["kegiatan-detail"] });
+      qc.invalidateQueries({ queryKey: ["wilayah-agg"] });
+      qc.invalidateQueries({ queryKey: ["wilayah"] });
+      qc.invalidateQueries({ queryKey: ["analysis"] });
+      qc.invalidateQueries({ queryKey: ["statistik"] });
+    },
+    onError: (e: Error) => {
+      toast.error(`Gagal mengganti Drive: ${e.message}`);
+      setSwitchDriveOpen(false);
+    },
+  });
+
   const syncMut = useMutation({
     mutationFn: () => runSync(),
     onSuccess: (s) => {
@@ -131,11 +164,16 @@ function PengaturanInner() {
       qc.invalidateQueries({ queryKey: ["settings-bundle"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["diagnostics"] });
+      qc.invalidateQueries({ queryKey: ["kegiatan"] });
+      qc.invalidateQueries({ queryKey: ["wilayah-agg"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const changed = (data?.folder.folderId ?? "") !== folderId.trim();
+  const currentFolderId = data?.folder.folderId ?? "";
+  const changed = currentFolderId !== folderId.trim();
+  // Perubahan sumber data (bukan sekadar menyimpan ulang folder yang sama, dan bukan setup awal)
+  const isDriveSwitch = changed && currentFolderId.length > 0;
 
   return (
     <div className="animate-fade-up space-y-6">
@@ -183,9 +221,14 @@ function PengaturanInner() {
           </p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button onClick={() => setConfirmOpen(true)} disabled={!changed || saveMut.isPending || !folderId.trim()}>
-            {saveMut.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Simpan
+          <Button
+            onClick={() => (isDriveSwitch ? setSwitchDriveOpen(true) : setConfirmOpen(true))}
+            disabled={!changed || saveMut.isPending || switchDriveMut.isPending || !folderId.trim()}
+          >
+            {saveMut.isPending || switchDriveMut.isPending
+              ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              : <Save className="mr-2 h-4 w-4" />}
+            {isDriveSwitch ? "Ganti Drive & Sinkronisasi" : "Simpan"}
           </Button>
           <Button
             variant="outline"
@@ -402,6 +445,42 @@ function PengaturanInner() {
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); setPostSaveOpen(false); setSyncSummary(null); syncMut.mutate(); }}
             >Ya, Sinkronkan</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Dialog khusus pergantian Google Drive (single source of truth) */}
+      <AlertDialog open={switchDriveOpen} onOpenChange={(o) => !switchDriveMut.isPending && setSwitchDriveOpen(o)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ganti Sumber Data Monitoring</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm">
+                <p>Anda akan mengganti sumber data monitoring.</p>
+                <p>
+                  Seluruh cache monitoring yang berasal dari Google Drive sebelumnya akan dihapus
+                  dan diganti dengan data dari Google Drive baru.
+                </p>
+                <p>
+                  Sistem hanya akan menggunakan spreadsheet yang berada di dalam Google Drive
+                  yang aktif.
+                </p>
+                <p className="text-muted-foreground">
+                  Riwayat sinkronisasi, akun pengguna, pengaturan, dan konfigurasi sistem tetap
+                  dipertahankan.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={switchDriveMut.isPending}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); switchDriveMut.mutate(folderId.trim()); }}
+              disabled={switchDriveMut.isPending}
+            >
+              {switchDriveMut.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Ganti Drive & Sinkronisasi
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
