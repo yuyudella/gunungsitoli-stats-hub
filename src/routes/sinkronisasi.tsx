@@ -105,9 +105,8 @@ function SinkronisasiInner() {
               </Button>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 text-center">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-center">
               <Stat label="Total di Drive" value={driveTotal} tone={driveOk ? "primary" : "muted"} />
-              <Stat label="Total (cache)" value={data.counts.total} />
               <Stat label="Valid" value={data.counts.valid} tone="success" />
               <Stat label="Invalid" value={data.counts.invalid} tone="destructive" />
               <Stat label="Diarsipkan" value={data.counts.archived} tone="muted" />
