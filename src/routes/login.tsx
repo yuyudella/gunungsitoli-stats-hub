@@ -29,7 +29,7 @@ function LoginPage() {
   }, [user, navigate]);
 
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center pt-4">
+    <div className="mx-auto flex max-w-md flex-col items-center pt-12">
       <div className="w-full rounded-2xl border border-border bg-card p-8 shadow-soft-lg">
         <div className="flex flex-col items-center text-center">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground shadow-soft">
