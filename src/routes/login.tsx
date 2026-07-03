@@ -85,12 +85,6 @@ function LoginPage() {
             Masuk
           </Button>
         </form>
-
-        <div className="mt-6 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-xs text-muted-foreground">
-          <p className="font-semibold text-foreground">Akun demo fase 1</p>
-          <p className="mt-1">Admin: <code className="rounded bg-card px-1 py-0.5">admin</code> / <code className="rounded bg-card px-1 py-0.5">admin123</code></p>
-          <p>Pengguna: <code className="rounded bg-card px-1 py-0.5">pengguna</code> / <code className="rounded bg-card px-1 py-0.5">pengguna123</code></p>
-        </div>
       </div>
     </div>
   );
