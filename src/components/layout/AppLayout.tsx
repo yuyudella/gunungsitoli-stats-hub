@@ -4,6 +4,7 @@ import { Sidebar } from "./Sidebar";
 import { Navbar } from "./Navbar";
 import { Breadcrumb } from "@/components/common/Breadcrumb";
 import { cn } from "@/lib/utils";
+import { WilayahDrawerProvider } from "@/components/wilayah/WilayahDrawerProvider";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -15,6 +16,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   return (
+    <WilayahDrawerProvider>
     <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Desktop sidebar */}
       <div className="hidden md:block">
@@ -54,5 +56,6 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </main>
       </div>
     </div>
+    </WilayahDrawerProvider>
   );
 }
