@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, ClipboardList, User, MapPin, Calendar, Hash, Activity } from "lucide-react";
 import { getDashboardData } from "@/lib/dashboard.functions";
 import { cn } from "@/lib/utils";
+import { useWilayahDrawer } from "@/components/wilayah/WilayahDrawerProvider";
 
 type Hit = {
   kind: "kegiatan" | "pj" | "petugas" | "wilayah" | "tahun" | "status";
@@ -14,6 +15,7 @@ type Hit = {
 
 export function GlobalSearch() {
   const navigate = useNavigate();
+  const { openWilayah } = useWilayahDrawer();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -67,7 +69,7 @@ export function GlobalSearch() {
       if (w.toLowerCase().includes(term)) {
         out.push({
           kind: "wilayah", label: w, sub: "Wilayah",
-          to: () => navigate({ to: "/wilayah" }),
+          to: () => openWilayah(w),
         });
       }
       if (out.length >= 80) break;
@@ -91,7 +93,7 @@ export function GlobalSearch() {
       }
     }
     return out.slice(0, 80);
-  }, [q, data, navigate]);
+  }, [q, data, navigate, openWilayah]);
 
   // Group by kind for display
   const grouped = useMemo(() => {
