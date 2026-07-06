@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { getAnalysisData, type AnalysisData } from "@/lib/analysis.functions";
+import { useTheme } from "@/lib/theme";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -168,6 +169,12 @@ function SingleSelect({
 /* -------- Main -------- */
 export function AnalysisChart() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
+  // Warna teks selaras dengan design system BAGA (token foreground/muted-foreground).
+  // Chart.js membutuhkan warna eksplisit sehingga kita memetakan token ke nilai konkret.
+  const axisLabelColor = theme === "dark" ? "rgb(241, 245, 249)" : "rgb(30, 41, 59)";
+  const axisTickColor = theme === "dark" ? "rgb(203, 213, 225)" : "rgb(71, 85, 105)";
+  const gridColor = theme === "dark" ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.25)";
   const { data, isLoading, isFetching } = useQuery({
     queryKey: ["analysis"],
     queryFn: () => getAnalysisData(),
@@ -338,12 +345,20 @@ export function AnalysisChart() {
                     x: {
                       beginAtZero: true,
                       max: 100,
-                      grid: { color: "rgba(148,163,184,0.2)" },
-                      ticks: { callback: (v) => `${v}%` },
+                      grid: { color: gridColor },
+                      ticks: {
+                        callback: (v) => `${v}%`,
+                        color: axisTickColor,
+                        font: { size: 11, weight: 500 },
+                      },
                     },
                     y: {
                       grid: { display: false },
-                      ticks: { autoSkip: false, font: { size: 11 } },
+                      ticks: {
+                        autoSkip: false,
+                        color: axisLabelColor,
+                        font: { size: 12, weight: 600 },
+                      },
                     },
                   },
                 }}
