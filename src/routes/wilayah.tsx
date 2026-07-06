@@ -9,13 +9,13 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Pagination } from "@/components/common/Pagination";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
-import { getWilayahAggregate, type WilayahAggregate, type WilayahKegiatanItem } from "@/lib/wilayah.functions";
+import { getWilayahAggregate, type WilayahAggregate } from "@/lib/wilayah.functions";
 import { cn } from "@/lib/utils";
 import { useSavedFilter } from "@/lib/saved-filter";
 import { ExportMenu } from "@/components/common/ExportMenu";
 import { toast } from "sonner";
+import { WilayahDetailDrawer } from "@/components/wilayah/WilayahDetailDrawer";
 
 export const Route = createFileRoute("/wilayah")({
   validateSearch: (s: Record<string, unknown>) => ({
