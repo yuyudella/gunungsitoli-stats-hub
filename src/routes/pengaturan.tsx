@@ -297,7 +297,6 @@ function PengaturanInner() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <InfoRow icon={<Building2 className="h-4 w-4" />} label="Nama Instansi" value="BPS Kota Gunungsitoli" />
           <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Nama Sistem" value={data?.system.appName ?? "BAGA"} />
-          <InfoRow icon={<KeyRound className="h-4 w-4" />} label="Versi Aplikasi" value={data?.system.version ?? "v1.0"} />
           <InfoRow icon={<Clock className="h-4 w-4" />} label="Zona Waktu" value="WIB (UTC+7)" />
           <InfoRow
             icon={<Database className="h-4 w-4" />}
@@ -362,20 +361,6 @@ function PengaturanInner() {
       {/* Tampilan */}
       <TampilanSection />
 
-      {/* Tentang Sistem */}
-      <SectionCard
-        icon={<Info className="h-[18px] w-[18px]" />}
-        title="Tentang Sistem"
-        subtitle="Informasi rilis BAGA."
-      >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Aplikasi" value="BAGA" />
-          <InfoRow icon={<KeyRound className="h-4 w-4" />} label="Versi" value={data?.system.version ?? "v1.0"} />
-          <InfoRow icon={<Clock className="h-4 w-4" />} label="Tanggal Build" value={new Date().toLocaleDateString("id-ID", { year: "numeric", month: "long" })} />
-          <InfoRow icon={<UsersIcon className="h-4 w-4" />} label="Developer" value="Tim IT BPS Kota Gunungsitoli" />
-          <InfoRow icon={<ShieldCheck className="h-4 w-4" />} label="Lisensi" value="Internal — BPS RI" />
-        </div>
-      </SectionCard>
 
       {/* Riwayat Konfigurasi */}
       <SectionCard
