@@ -8,6 +8,7 @@ import {
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollableTabsList } from "@/components/common/ScrollableTabsList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -152,11 +153,11 @@ function KegiatanDetailPage() {
 
       {/* Monitoring Tabs */}
       <Tabs value={tab} onValueChange={(v) => { setTab(v); setSelectedWilayah(null); setSelectedPetugas(null); }} className="w-full">
-        <TabsList className="h-10">
+        <ScrollableTabsList activeValue={tab}>
           <TabsTrigger value="wilayah">{level} ({wilayah.length})</TabsTrigger>
           <TabsTrigger value="petugas">Petugas ({petugasAgg.length})</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
-        </TabsList>
+        </ScrollableTabsList>
 
         {/* Tab Wilayah */}
         <TabsContent value="wilayah" className="mt-6 space-y-4">
