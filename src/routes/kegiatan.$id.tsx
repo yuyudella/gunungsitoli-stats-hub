@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollableTabsList } from "@/components/common/ScrollableTabsList";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusTone } from "@/components/dashboard/KegiatanCard";
