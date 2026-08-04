@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/PageHeader";
 import { AuthGate } from "@/components/common/AuthGate";
+import { Pagination } from "@/components/common/Pagination";
 import { Button } from "@/components/ui/button";
 import {
   getDiagnostics,
@@ -94,6 +95,9 @@ function DiagnostikInner() {
 }
 
 function DiagBody({ data }: { data: DiagnosticsData }) {
+  const [page, setPage] = useState(1);
+  const PER_PAGE = 10;
+
   if (data.authError) {
     return (
       <div className="rounded-2xl border border-destructive/40 bg-destructive/5 p-5 text-sm text-destructive">
@@ -101,6 +105,10 @@ function DiagBody({ data }: { data: DiagnosticsData }) {
       </div>
     );
   }
+
+  const totalPages = Math.max(1, Math.ceil(data.spreadsheets.length / PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const paged = data.spreadsheets.slice((current - 1) * PER_PAGE, current * PER_PAGE);
 
   return (
     <div className="space-y-6">
@@ -133,7 +141,10 @@ function DiagBody({ data }: { data: DiagnosticsData }) {
       <section className="rounded-2xl border border-border bg-card shadow-soft overflow-hidden">
         <div className="border-b border-border p-5">
           <h2 className="text-base font-semibold">Daftar Spreadsheet</h2>
-          <p className="text-xs text-muted-foreground">{data.spreadsheets.length} file ditemukan</p>
+          <p className="text-xs text-muted-foreground">
+            {data.spreadsheets.length} file ditemukan
+            {totalPages > 1 && ` · Halaman ${current} dari ${totalPages}`}
+          </p>
         </div>
         {data.spreadsheets.length === 0 ? (
           <div className="p-10 text-center text-sm text-muted-foreground">
@@ -152,8 +163,8 @@ function DiagBody({ data }: { data: DiagnosticsData }) {
                 </tr>
               </thead>
               <tbody>
-                {data.spreadsheets.map((s) => (
-                  <tr key={s.id} className="border-t border-border">
+                {paged.map((s) => (
+                  <tr key={s.id} className="border-t border-border transition-colors hover:bg-muted/40">
                     <td className="px-4 py-3 font-medium text-foreground">{s.name}</td>
                     <td className="px-4 py-3"><StatusPill status={s.status} /></td>
                     <td className="px-4 py-3 text-right tabular-nums">{s.jumlah_data}</td>
@@ -167,6 +178,11 @@ function DiagBody({ data }: { data: DiagnosticsData }) {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {data.spreadsheets.length > 0 && totalPages > 1 && (
+          <div className="border-t border-border px-5 pb-5">
+            <Pagination page={current} totalPages={totalPages} onChange={setPage} />
           </div>
         )}
       </section>
