@@ -98,16 +98,8 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
 
   const { data: rows } = await supabaseAdmin
     .from("spreadsheets")
-    .select("id,name,status,last_synced_at,last_error")
+    .select("id,name,status,last_synced_at,last_error,parents")
     .order("name", { ascending: true });
-
-  const list = rows ?? [];
-  const counts = {
-    total: list.length,
-    valid: list.filter((r) => r.status === "valid").length,
-    invalid: list.filter((r) => r.status === "invalid").length,
-    archived: list.filter((r) => r.status === "archived").length,
-  };
 
   // Live: hitung file spreadsheet aktual dari folder Google Drive
   let drive: { ok: boolean; total: number; error: string | null } = {
@@ -115,16 +107,35 @@ export const getDiagnostics = createServerFn({ method: "GET" }).handler(async ()
     total: 0,
     error: folderId ? null : "GOOGLE_DRIVE_FOLDER_ID kosong",
   };
+  let liveIds: Set<string> | null = null;
   if (folderId && tokProbe.ok && driveProbe.ok) {
     try {
       const files = await listSpreadsheetsInFolder(folderId);
       drive = { ok: true, total: files.length, error: null };
+      liveIds = new Set(files.map((f) => f.id));
     } catch (e) {
       drive = { ok: false, total: 0, error: (e as Error).message };
     }
   } else if (folderId) {
     drive = { ok: false, total: 0, error: tokProbe.error ?? driveProbe.error ?? "Drive tidak dapat diakses" };
   }
+
+  // Hanya tampilkan spreadsheet milik Google Drive yang sedang aktif.
+  // File yang sudah dihapus dari folder aktif tetap tampil (status archived).
+  const belongsToActiveFolder = (r: { id: string; parents: unknown }) => {
+    if (!folderId) return true;
+    const parents = Array.isArray(r.parents) ? (r.parents as unknown[]).map(String) : null;
+    if (parents && parents.length > 0) return parents.includes(folderId);
+    return liveIds ? liveIds.has(r.id) : false;
+  };
+
+  const list = (rows ?? []).filter(belongsToActiveFolder);
+  const counts = {
+    total: list.length,
+    valid: list.filter((r) => r.status === "valid").length,
+    invalid: list.filter((r) => r.status === "invalid").length,
+    archived: list.filter((r) => r.status === "archived").length,
+  };
 
   // Counts per spreadsheet from latest log
   const dataCounts = new Map<string, number>();
