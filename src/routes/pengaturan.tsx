@@ -21,7 +21,7 @@ import {
   Palette,
   Moon,
   Sun,
-  Info,
+  
   ShieldCheck,
   Eye,
   Globe,
