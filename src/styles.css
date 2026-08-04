@@ -154,11 +154,16 @@
     border-color: var(--color-border);
   }
 
+  /* BAGA UI density — global ~12.5% scale-down of all rem-based sizing. */
+  html {
+    font-size: 87.5%;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-size: 14px;
+    font-size: 1rem;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
