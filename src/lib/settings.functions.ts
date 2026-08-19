@@ -330,6 +330,7 @@ export const saveFolderId = createServerFn({ method: "POST" })
     const { requireStrictAdmin } = await import("./admin.server");
     const admin = requireStrictAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { setActiveFolderId } = await import("./google/folder.server");
 
     // Validate live (without persisting)
     const result = await testFolderConnectionImpl(data.folderId);
@@ -337,33 +338,18 @@ export const saveFolderId = createServerFn({ method: "POST" })
       throw new Error(result.message);
     }
 
-    // Get old
-    const { data: prev } = await supabaseAdmin
-      .from("app_config")
-      .select("value")
-      .eq("key", FOLDER_KEY)
-      .maybeSingle();
-    const oldValue = prev?.value ?? process.env.GOOGLE_DRIVE_FOLDER_ID ?? null;
-
-    // Upsert
-    await supabaseAdmin.from("app_config").upsert(
-      {
-        key: FOLDER_KEY,
-        value: data.folderId,
-        updated_at: new Date().toISOString(),
-        updated_by: admin.username,
-      },
-      { onConflict: "key" },
-    );
+    // Persist (throws on failure + verifies read-back)
+    const { oldValue } = await setActiveFolderId(data.folderId, admin.username);
 
     // History
     if (oldValue !== data.folderId) {
-      await supabaseAdmin.from("config_history").insert({
+      const { error: histErr } = await supabaseAdmin.from("config_history").insert({
         key: FOLDER_KEY,
         old_value: oldValue,
         new_value: data.folderId,
         changed_by: admin.username,
       });
+      if (histErr) console.error("[settings] config_history insert failed:", histErr.message);
     }
 
     return { ok: true, folderId: data.folderId };
