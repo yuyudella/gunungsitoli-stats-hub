@@ -20,7 +20,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as KegiatanIndexRouteImport } from './routes/kegiatan.index'
 import { Route as KegiatanIdRouteImport } from './routes/kegiatan.$id'
 import { Route as DetailKegiatanIdRouteImport } from './routes/detail-kegiatan.$id'
-import { Route as ApiPublicTmpcfgRouteImport } from './routes/api/public/tmpcfg'
 import { Route as ApiPublicSyncRouteImport } from './routes/api/public/sync'
 
 const WilayahRoute = WilayahRouteImport.update({
@@ -78,11 +77,6 @@ const DetailKegiatanIdRoute = DetailKegiatanIdRouteImport.update({
   path: '/detail-kegiatan/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicTmpcfgRoute = ApiPublicTmpcfgRouteImport.update({
-  id: '/api/public/tmpcfg',
-  path: '/api/public/tmpcfg',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicSyncRoute = ApiPublicSyncRouteImport.update({
   id: '/api/public/sync',
   path: '/api/public/sync',
@@ -102,7 +96,6 @@ export interface FileRoutesByFullPath {
   '/kegiatan/$id': typeof KegiatanIdRoute
   '/kegiatan/': typeof KegiatanIndexRoute
   '/api/public/sync': typeof ApiPublicSyncRoute
-  '/api/public/tmpcfg': typeof ApiPublicTmpcfgRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -116,7 +109,6 @@ export interface FileRoutesByTo {
   '/kegiatan/$id': typeof KegiatanIdRoute
   '/kegiatan': typeof KegiatanIndexRoute
   '/api/public/sync': typeof ApiPublicSyncRoute
-  '/api/public/tmpcfg': typeof ApiPublicTmpcfgRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,7 +124,6 @@ export interface FileRoutesById {
   '/kegiatan/$id': typeof KegiatanIdRoute
   '/kegiatan/': typeof KegiatanIndexRoute
   '/api/public/sync': typeof ApiPublicSyncRoute
-  '/api/public/tmpcfg': typeof ApiPublicTmpcfgRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,7 +140,6 @@ export interface FileRouteTypes {
     | '/kegiatan/$id'
     | '/kegiatan/'
     | '/api/public/sync'
-    | '/api/public/tmpcfg'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -163,7 +153,6 @@ export interface FileRouteTypes {
     | '/kegiatan/$id'
     | '/kegiatan'
     | '/api/public/sync'
-    | '/api/public/tmpcfg'
   id:
     | '__root__'
     | '/'
@@ -178,7 +167,6 @@ export interface FileRouteTypes {
     | '/kegiatan/$id'
     | '/kegiatan/'
     | '/api/public/sync'
-    | '/api/public/tmpcfg'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -192,7 +180,6 @@ export interface RootRouteChildren {
   WilayahRoute: typeof WilayahRoute
   DetailKegiatanIdRoute: typeof DetailKegiatanIdRoute
   ApiPublicSyncRoute: typeof ApiPublicSyncRoute
-  ApiPublicTmpcfgRoute: typeof ApiPublicTmpcfgRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -274,13 +261,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DetailKegiatanIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/tmpcfg': {
-      id: '/api/public/tmpcfg'
-      path: '/api/public/tmpcfg'
-      fullPath: '/api/public/tmpcfg'
-      preLoaderRoute: typeof ApiPublicTmpcfgRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/sync': {
       id: '/api/public/sync'
       path: '/api/public/sync'
@@ -316,7 +296,6 @@ const rootRouteChildren: RootRouteChildren = {
   WilayahRoute: WilayahRoute,
   DetailKegiatanIdRoute: DetailKegiatanIdRoute,
   ApiPublicSyncRoute: ApiPublicSyncRoute,
-  ApiPublicTmpcfgRoute: ApiPublicTmpcfgRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
