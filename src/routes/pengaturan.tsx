@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Settings as SettingsIcon,
-  Database,
   HardDrive,
   FileSpreadsheet,
   KeyRound,
@@ -15,8 +14,6 @@ import {
   Save,
   Plug,
   ShieldAlert,
-  Building2,
-  Clock,
   Users as UsersIcon,
   Palette,
   Moon,
@@ -288,50 +285,6 @@ function PengaturanInner() {
         )}
       </SectionCard>
 
-      {/* Pengaturan Sistem */}
-      <SectionCard
-        icon={<SettingsIcon className="h-[18px] w-[18px]" />}
-        title="Pengaturan Sistem"
-        subtitle="Informasi dasar instansi dan aplikasi."
-      >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <InfoRow icon={<Building2 className="h-4 w-4" />} label="Nama Instansi" value="BPS Kota Gunungsitoli" />
-          <InfoRow icon={<SettingsIcon className="h-4 w-4" />} label="Nama Sistem" value={data?.system.appName ?? "BAGA"} />
-          <InfoRow icon={<Clock className="h-4 w-4" />} label="Zona Waktu" value="WIB (UTC+7)" />
-          <InfoRow
-            icon={<Database className="h-4 w-4" />}
-            label="Database"
-            value={
-              <Badge variant="outline" className={cn(
-                data?.system.database === "ok"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  : "border-destructive/40 bg-destructive/10 text-destructive",
-              )}>
-                {data?.system.database === "ok" ? "Terhubung" : "Error"}
-              </Badge>
-            }
-          />
-          <InfoRow
-            icon={<RefreshCw className="h-4 w-4" />}
-            label="Sinkronisasi Terakhir"
-            value={data?.system.lastSyncAt ? new Date(data.system.lastSyncAt).toLocaleString("id-ID") : "Belum pernah"}
-          />
-          <InfoRow
-            icon={<FileSpreadsheet className="h-4 w-4" />}
-            label="Spreadsheet Aktif"
-            value={isLoading ? "…" : String(data?.system.activeSpreadsheets ?? 0)}
-          />
-          <InfoRow icon={<Plug className="h-4 w-4" />} label="Status Sistem" value={
-            <Badge variant="outline" className={cn(
-              data?.system.status === "online"
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                : "border-destructive/40 bg-destructive/10 text-destructive",
-            )}>
-              {data?.system.status ?? "—"}
-            </Badge>
-          } />
-        </div>
-      </SectionCard>
 
       {/* Hak Akses */}
       <SectionCard
@@ -487,18 +440,6 @@ function SectionCard({
       </div>
       {children}
     </section>
-  );
-}
-
-function InfoRow({ label, value, icon }: { label: string; value: React.ReactNode; icon?: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3">
-      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-        {icon}
-        <span>{label}</span>
-      </div>
-      <div className="mt-1.5 truncate text-sm font-semibold">{value}</div>
-    </div>
   );
 }
 
