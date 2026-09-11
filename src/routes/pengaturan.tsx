@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Settings as SettingsIcon,
-  Database,
   HardDrive,
   FileSpreadsheet,
   KeyRound,
@@ -15,8 +14,6 @@ import {
   Save,
   Plug,
   ShieldAlert,
-  Building2,
-  Clock,
   Users as UsersIcon,
   Palette,
   Moon,
@@ -443,18 +440,6 @@ function SectionCard({
       </div>
       {children}
     </section>
-  );
-}
-
-function InfoRow({ label, value, icon }: { label: string; value: React.ReactNode; icon?: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-border bg-muted/30 p-3">
-      <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-        {icon}
-        <span>{label}</span>
-      </div>
-      <div className="mt-1.5 truncate text-sm font-semibold">{value}</div>
-    </div>
   );
 }
 
