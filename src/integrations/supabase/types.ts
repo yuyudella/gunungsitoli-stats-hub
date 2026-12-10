@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -21,6 +21,7 @@ export type Database = {
           updated_by: string | null
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -44,6 +45,7 @@ export type Database = {
           new_value: string | null
           old_value: string | null
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -77,6 +79,7 @@ export type Database = {
           target: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           deadline?: string | null
           keterangan?: string | null
@@ -129,6 +132,7 @@ export type Database = {
           target: number | null
           wilayah_tugas: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           keterangan?: string | null
@@ -177,6 +181,7 @@ export type Database = {
           status: string | null
           target: number | null
         }
+        ComputedFields: never
         Insert: {
           id?: number
           keterangan?: string | null
@@ -222,6 +227,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_time?: string | null
@@ -261,6 +267,7 @@ export type Database = {
           status: string
           waktu: string
         }
+        ComputedFields: never
         Insert: {
           durasi_ms?: number | null
           id?: number
@@ -296,6 +303,7 @@ export type Database = {
           last_run_status: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auto_interval_minutes?: number
           id?: number
