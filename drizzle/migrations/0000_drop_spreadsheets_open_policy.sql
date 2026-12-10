@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "spreadsheets readable by authenticated" ON public.spreadsheets;
