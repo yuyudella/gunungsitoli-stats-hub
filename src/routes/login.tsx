@@ -12,6 +12,10 @@ export const Route = createFileRoute("/login")({
     meta: [
       { title: "Masuk — BAGA" },
       { name: "description", content: "Masuk ke BAGA BPS Kota Gunungsitoli." },
+      { property: "og:title", content: "Masuk — BAGA" },
+      { property: "og:description", content: "Masuk ke BAGA BPS Kota Gunungsitoli." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LoginPage,
@@ -56,7 +60,7 @@ function LoginPage() {
           }}
         >
           <div>
-            <Label htmlFor="username">Username</Label>
+            <Label htmlFor="username">Username atau Email</Label>
             <Input
               id="username"
               autoComplete="username"

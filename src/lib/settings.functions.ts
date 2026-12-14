@@ -64,7 +64,7 @@ export const getSettingsBundle = createServerFn({ method: "GET" }).handler(
     integration: IntegrationStatus;
   }> => {
     const { requireStrictAdmin } = await import("./admin.server");
-    requireStrictAdmin();
+    await requireStrictAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getActiveFolderId, getFolderSource } = await import("./google/folder.server");
     const { probeAccessToken, readGoogleCreds } = await import("./google/jwt.server");
@@ -161,7 +161,7 @@ export const testFolderConnection = createServerFn({ method: "POST" })
   .inputValidator((d: { folderId?: string } | undefined) => d ?? {})
   .handler(async ({ data }): Promise<TestConnectionResult> => {
     const { requireStrictAdmin } = await import("./admin.server");
-    requireStrictAdmin();
+    await requireStrictAdmin();
     const { getAccessToken } = await import("./google/jwt.server");
     const { getActiveFolderId } = await import("./google/folder.server");
 
@@ -328,7 +328,7 @@ export const saveFolderId = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<{ ok: true; folderId: string }> => {
     const { requireStrictAdmin } = await import("./admin.server");
-    const admin = requireStrictAdmin();
+    const admin = await requireStrictAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { setActiveFolderId } = await import("./google/folder.server");
 
@@ -380,7 +380,7 @@ async function testFolderConnectionImpl(folderId: string) {
 export const getConfigHistory = createServerFn({ method: "GET" }).handler(
   async (): Promise<ConfigHistoryEntry[]> => {
     const { requireStrictAdmin } = await import("./admin.server");
-    requireStrictAdmin();
+    await requireStrictAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("config_history")

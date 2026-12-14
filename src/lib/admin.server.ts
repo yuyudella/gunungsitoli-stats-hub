@@ -1,31 +1,26 @@
-import { getRequestSession } from "./session.server";
+import type { SessionUser } from "./auth.types";
+import { resolveRequestSession } from "./auth.server";
 
-export interface AdminSession {
-  username: string;
-  role: "admin" | "pengguna";
+export type AdminSession = SessionUser;
+
+export function getCookieSession(): Promise<AdminSession | null> {
+  return resolveRequestSession();
 }
 
-export function getCookieSession(): AdminSession | null {
-  const session = getRequestSession();
-  return session ? { username: session.username, role: session.role } : null;
-}
-
-export function requireAdmin(): AdminSession {
-  const s = getCookieSession();
-  if (!s) throw new Error("Tidak terautentikasi");
-  // Phase 3A: Admin & Viewer (pengguna) keduanya boleh menjalankan sinkronisasi
-  // dan membaca diagnostik. Pembatasan konfigurasi diatur di lapisan UI.
-  if (s.role !== "admin" && s.role !== "pengguna") {
-    throw new Error("Khusus administrator");
+export async function requireAdmin(): Promise<AdminSession> {
+  const session = await getCookieSession();
+  if (!session) throw new Error("Sesi berakhir atau akun nonaktif. Silakan masuk kembali.");
+  if (session.role !== "admin" && session.role !== "pengguna") {
+    throw new Error("Anda tidak memiliki hak akses.");
   }
-  return s;
+  return session;
 }
 
-export function requireStrictAdmin(): AdminSession {
-  const s = getCookieSession();
-  if (!s) throw new Error("Tidak terautentikasi");
-  if (s.role !== "admin") {
-    throw new Error("Anda tidak memiliki izin untuk mengakses halaman ini.");
+export async function requireStrictAdmin(): Promise<AdminSession> {
+  const session = await getCookieSession();
+  if (!session) throw new Error("Sesi berakhir atau akun nonaktif. Silakan masuk kembali.");
+  if (session.role !== "admin") {
+    throw new Error("Anda tidak memiliki izin untuk mengakses fitur ini.");
   }
-  return s;
+  return session;
 }

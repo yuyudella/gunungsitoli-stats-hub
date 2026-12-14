@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 export const runSync = createServerFn({ method: "POST" }).handler(async () => {
   const { requireAdmin } = await import("./admin.server");
-  requireAdmin();
+  await requireAdmin();
   const { runFullSync } = await import("./google/sync.server");
   return runFullSync();
 });
@@ -19,7 +19,7 @@ export const runSync = createServerFn({ method: "POST" }).handler(async () => {
  */
 export const resetCacheAndSync = createServerFn({ method: "POST" }).handler(async () => {
   const { requireStrictAdmin } = await import("./admin.server");
-  requireStrictAdmin();
+  await requireStrictAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { runFullSync } = await import("./google/sync.server");
 
@@ -58,7 +58,7 @@ export interface DiagnosticsData {
 export const getDiagnostics = createServerFn({ method: "GET" }).handler(async (): Promise<DiagnosticsData> => {
   const { requireAdmin } = await import("./admin.server");
   try {
-    requireAdmin();
+    await requireAdmin();
   } catch (e) {
     return {
       authError: (e as Error).message,
@@ -208,7 +208,7 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
 export const testGoogleConnection = createServerFn({ method: "POST" }).handler(
   async (): Promise<ConnectionTestResult> => {
     const { requireAdmin } = await import("./admin.server");
-    requireAdmin();
+    await requireAdmin();
     const { getAccessToken } = await import("./google/jwt.server");
     const { getSheetTitles } = await import("./google/sheets.server");
 
@@ -371,7 +371,7 @@ export interface LiveDiagnosticsData {
 
 export const getLiveDiagnostics = createServerFn({ method: "GET" }).handler(async (): Promise<LiveDiagnosticsData> => {
   const { requireAdmin } = await import("./admin.server");
-  requireAdmin();
+  await requireAdmin();
   const { probeAccessToken, readGoogleCreds } = await import("./google/jwt.server");
   const { probeDrive, listSpreadsheetsInFolder } = await import("./google/drive.server");
   const { probeSheets, getSheetTitles } = await import("./google/sheets.server");

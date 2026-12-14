@@ -1,14 +1,11 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
+import type { SessionUser } from "./auth.types";
 
 const COOKIE_NAME = "simobps_session";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 hari
 
-export interface SimobpsSessionUser {
-  username: string;
-  nama_lengkap: string;
-  role: "admin" | "pengguna";
-}
+export type SimobpsSessionUser = SessionUser;
 
 interface SessionPayload extends SimobpsSessionUser {
   iat: number;
@@ -41,11 +38,19 @@ function normalizeUser(value: unknown): SimobpsSessionUser | null {
   if (!value || typeof value !== "object") return null;
   const parsed = value as Partial<SimobpsSessionUser>;
   if (
+    typeof parsed.id === "string" &&
     typeof parsed.username === "string" &&
+    typeof parsed.email === "string" &&
     typeof parsed.nama_lengkap === "string" &&
     (parsed.role === "admin" || parsed.role === "pengguna")
   ) {
-    return { username: parsed.username, nama_lengkap: parsed.nama_lengkap, role: parsed.role };
+    return {
+      id: parsed.id,
+      username: parsed.username,
+      email: parsed.email,
+      nama_lengkap: parsed.nama_lengkap,
+      role: parsed.role,
+    };
   }
   return null;
 }
