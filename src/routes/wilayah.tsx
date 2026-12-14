@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Inbox, Map as MapIcon, Search, Users, RotateCcw, Filter,
-} from "lucide-react";
+import { Inbox, Map as MapIcon, Search, Users, RotateCcw, Filter } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -78,16 +76,20 @@ function WilayahPage() {
     });
     out.sort((a, b) => {
       switch (sort) {
-        case "progress_desc": return b.progres - a.progres;
-        case "nama_asc": return a.nama.localeCompare(b.nama);
-        case "nama_desc": return b.nama.localeCompare(a.nama);
+        case "progress_desc":
+          return b.progres - a.progres;
+        case "nama_asc":
+          return a.nama.localeCompare(b.nama);
+        case "nama_desc":
+          return b.nama.localeCompare(a.nama);
         case "update_desc": {
           const at = a.last_update ? new Date(a.last_update).getTime() : 0;
           const bt = b.last_update ? new Date(b.last_update).getTime() : 0;
-          return bt - at;
+          return bd - ad;
         }
         case "progress_asc":
-        default: return a.progres - b.progres;
+        default:
+          return a.progres - b.progres;
       }
     });
     return out;
@@ -137,7 +139,10 @@ function WilayahPage() {
             <button
               key={t.key}
               type="button"
-              onClick={() => { patchSaved({ level: t.key }); setPage(1); }}
+              onClick={() => {
+                patchSaved({ level: t.key });
+                setPage(1);
+              }}
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition",
                 active
@@ -146,10 +151,12 @@ function WilayahPage() {
               )}
             >
               {t.label}
-              <span className={cn(
-                "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
-                active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground",
-              )}>
+              <span
+                className={cn(
+                  "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
+                  active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground",
+                )}
+              >
                 {count}
               </span>
             </button>
@@ -166,18 +173,28 @@ function WilayahPage() {
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             value={q}
-            onChange={(e) => { setQ(e.target.value); setPage(1); }}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
             placeholder={`Cari ${activeLevel}…`}
             list="wilayah-all"
             className="h-9 w-56 rounded-md border border-input bg-background pl-8 pr-2 text-sm outline-none focus:border-ring"
           />
           <datalist id="wilayah-all">
-            {all.filter((w) => w.level === activeLevel).map((w) => <option key={`${w.level}-${w.nama}`} value={w.nama} />)}
+            {all
+              .filter((w) => w.level === activeLevel)
+              .map((w) => (
+                <option key={`${w.level}-${w.nama}`} value={w.nama} />
+              ))}
           </datalist>
         </div>
         <FilterSelect
           value={status}
-          onChange={(v) => { patchSaved({ status: v }); setPage(1); }}
+          onChange={(v) => {
+            patchSaved({ status: v });
+            setPage(1);
+          }}
           label="Status"
           options={[...STATUS_OPTIONS]}
         />
@@ -212,7 +229,11 @@ function WilayahPage() {
         <EmptyState
           icon={Inbox}
           title={anyFilter ? "Tidak ada data yang sesuai dengan filter." : `Belum ada data ${activeLevel}.`}
-          description={anyFilter ? "Coba ubah pencarian atau reset filter ke default." : "Jalankan sinkronisasi atau pilih level wilayah lain."}
+          description={
+            anyFilter
+              ? "Coba ubah pencarian atau reset filter ke default."
+              : "Jalankan sinkronisasi atau pilih level wilayah lain."
+          }
           action={
             anyFilter ? (
               <button
@@ -236,8 +257,16 @@ function WilayahPage() {
   );
 }
 
-function FilterSelect({ label, value, onChange, options }: {
-  label: string; value: string; onChange: (v: string) => void; options: string[];
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
 }) {
   return (
     <select
@@ -246,18 +275,16 @@ function FilterSelect({ label, value, onChange, options }: {
       className="h-9 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus:border-ring"
     >
       <option value="">{label}: Semua</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
     </select>
   );
 }
 
-function WilayahTable({
-  rows,
-  onSelect,
-}: {
-  rows: WilayahAggregate[];
-  onSelect: (w: WilayahAggregate) => void;
-}) {
+function WilayahTable({ rows, onSelect }: { rows: WilayahAggregate[]; onSelect: (w: WilayahAggregate) => void }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
       <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
@@ -291,13 +318,23 @@ function WilayahTable({
               <td className="px-4 align-middle">
                 <div className="flex items-center gap-2">
                   <div className="h-2 w-full max-w-[140px] overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${w.progres}%` }} />
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-500"
+                      style={{ width: `${w.progres}%` }}
+                    />
                   </div>
                   <span className="w-10 text-xs font-semibold tabular-nums">{w.progres}%</span>
                 </div>
               </td>
               <td className="px-4 align-middle">
-                <span className={cn("inline-block rounded-full border px-2.5 py-1 text-[11px] font-semibold", statusTone(w.status))}>{w.status}</span>
+                <span
+                  className={cn(
+                    "inline-block rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                    statusTone(w.status),
+                  )}
+                >
+                  {w.status}
+                </span>
               </td>
               <td className="px-4 align-middle text-xs text-muted-foreground tabular-nums">
                 <span className="inline-flex items-center gap-1">
