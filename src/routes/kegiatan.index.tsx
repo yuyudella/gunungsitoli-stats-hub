@@ -30,11 +30,15 @@ const PAGE_SIZE = 20;
 const STATUS_ENUM = ["Berjalan", "Selesai", "Terlambat", "Belum Dimulai"] as const;
 
 type SortKey =
-  | "progress_desc" | "progress_asc"
-  | "deadline_asc" | "deadline_desc"
-  | "target_desc" | "target_asc"
+  | "progress_desc"
+  | "progress_asc"
+  | "deadline_asc"
+  | "deadline_desc"
+  | "target_desc"
+  | "target_asc"
   | "realisasi_desc"
-  | "nama_asc" | "nama_desc"
+  | "nama_asc"
+  | "nama_desc"
   | "terbaru";
 
 function KegiatanPage() {
@@ -59,9 +63,15 @@ function KegiatanPage() {
     const out = list.filter((k) => {
       if (needle) {
         const hay = [
-          k.nama, k.penanggung_jawab, k.status, String(k.tahun ?? ""),
-          ...k.wilayah_names, ...k.petugas_names,
-        ].join(" ").toLowerCase();
+          k.nama,
+          k.penanggung_jawab,
+          k.status,
+          String(k.tahun ?? ""),
+          ...k.wilayah_names,
+          ...k.petugas_names,
+        ]
+          .join(" ")
+          .toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       if (tahun && String(k.tahun ?? "") !== tahun) return false;
@@ -74,8 +84,10 @@ function KegiatanPage() {
       const bb = bookmarks.has(b.id) ? 1 : 0;
       if (ab !== bb) return bb - ab;
       switch (sort) {
-        case "progress_desc": return b.persentase - a.persentase;
-        case "progress_asc": return a.persentase - b.persentase;
+        case "progress_desc":
+          return b.persentase - a.persentase;
+        case "progress_asc":
+          return a.persentase - b.persentase;
         case "deadline_asc": {
           const ad = a.deadline ? new Date(a.deadline).getTime() : Infinity;
           const bd = b.deadline ? new Date(b.deadline).getTime() : Infinity;
@@ -86,15 +98,20 @@ function KegiatanPage() {
           const bd = b.deadline ? new Date(b.deadline).getTime() : -Infinity;
           return bd - ad;
         }
-        case "target_desc": return b.target - a.target;
-        case "target_asc": return a.target - b.target;
-        case "realisasi_desc": return b.realisasi - a.realisasi;
-        case "nama_asc": return a.nama.localeCompare(b.nama);
-        case "nama_desc": return b.nama.localeCompare(a.nama);
+        case "target_desc":
+          return b.target - a.target;
+        case "target_asc":
+          return a.target - b.target;
+        case "realisasi_desc":
+          return b.realisasi - a.realisasi;
+        case "nama_asc":
+          return a.nama.localeCompare(b.nama);
+        case "nama_desc":
+          return b.nama.localeCompare(a.nama);
         default: {
           const au = a.last_update ? new Date(a.last_update).getTime() : 0;
           const bu = b.last_update ? new Date(b.last_update).getTime() : 0;
-          return bu - au;
+          return au - bu;
         }
       }
     });
@@ -104,7 +121,14 @@ function KegiatanPage() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const current = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const facets = data?.facets ?? { tahun: [], status: [], penanggungJawab: [], levelWilayah: [], wilayah: [], petugas: [] };
+  const facets = data?.facets ?? {
+    tahun: [],
+    status: [],
+    penanggungJawab: [],
+    levelWilayah: [],
+    wilayah: [],
+    petugas: [],
+  };
   const searchSuggestions = useMemo(() => {
     const list = data?.kegiatan ?? [];
     const set = new Set<string>();
@@ -147,7 +171,9 @@ function KegiatanPage() {
                 className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm outline-none transition focus:border-ring focus:shadow-soft"
               />
               <datalist id="kegiatan-search">
-                {searchSuggestions.map((s) => <option key={s} value={s} />)}
+                {searchSuggestions.map((s) => (
+                  <option key={s} value={s} />
+                ))}
               </datalist>
             </div>
             <ExportMenu
@@ -175,13 +201,19 @@ function KegiatanPage() {
         </span>
         <FilterSelect
           value={status}
-          onChange={(v) => { patchFilters({ status: v }); setPage(1); }}
+          onChange={(v) => {
+            patchFilters({ status: v });
+            setPage(1);
+          }}
           label="Status"
           options={[...STATUS_ENUM]}
         />
         <FilterSelect
           value={tahun}
-          onChange={(v) => { patchFilters({ tahun: v }); setPage(1); }}
+          onChange={(v) => {
+            patchFilters({ tahun: v });
+            setPage(1);
+          }}
           label="Tahun"
           options={facets.tahun.map((t) => String(t))}
         />
@@ -224,7 +256,10 @@ function KegiatanPage() {
             title="Belum ada kegiatan yang berhasil disinkronkan."
             description="Sinkronkan dari Google Drive untuk menampilkan kegiatan di sini."
             action={
-              <Link to="/sinkronisasi" className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:opacity-90">
+              <Link
+                to="/sinkronisasi"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-soft hover:opacity-90"
+              >
                 <RefreshCw className="h-4 w-4" /> Sinkronkan Sekarang
               </Link>
             }
@@ -254,8 +289,16 @@ function KegiatanPage() {
   );
 }
 
-function FilterSelect({ label, value, onChange, options }: {
-  label: string; value: string; onChange: (v: string) => void; options: string[];
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
 }) {
   return (
     <select
@@ -264,18 +307,16 @@ function FilterSelect({ label, value, onChange, options }: {
       className="h-9 rounded-md border border-input bg-background px-2.5 text-sm outline-none focus:border-ring"
     >
       <option value="">{label}: Semua</option>
-      {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
     </select>
   );
 }
 
-function KegiatanTable({
-  rows,
-  bookmarks,
-}: {
-  rows: DashboardKegiatan[];
-  bookmarks: ReturnType<typeof useBookmarks>;
-}) {
+function KegiatanTable({ rows, bookmarks }: { rows: DashboardKegiatan[]; bookmarks: ReturnType<typeof useBookmarks> }) {
   const navigate = useNavigate();
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
@@ -304,46 +345,66 @@ function KegiatanTable({
           {rows.map((k) => {
             const starred = bookmarks.has(k.id);
             return (
-            <tr
-              key={k.id}
-              onClick={() => navigate({ to: "/kegiatan/$id", params: { id: k.id } })}
-              className="h-14 cursor-pointer border-t border-border transition-colors duration-150 hover:bg-muted/50"
-            >
-              <td className="px-2 align-middle" onClick={(e) => e.stopPropagation()}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nowStarred = bookmarks.toggle(k.id);
-                    toast.success(nowStarred ? "Bookmark ditambahkan." : "Bookmark dihapus.");
-                  }}
-                  aria-label={starred ? "Hapus bookmark" : "Tambahkan bookmark"}
-                  title={starred ? "Hapus bookmark" : "Tambahkan bookmark"}
-                  className="grid h-7 w-7 place-items-center rounded-md transition hover:bg-primary/10"
-                >
-                  <Star
-                    className={cn(
-                      "h-4 w-4 transition",
-                      starred ? "fill-primary text-primary" : "text-muted-foreground",
-                    )}
-                  />
-                </button>
-              </td>
-              <td className="truncate px-4 align-middle font-medium text-foreground">{k.nama}</td>
-              <td className="px-4 align-middle tabular-nums">{k.tahun ?? "—"}</td>
-              <td className="truncate px-4 align-middle text-muted-foreground">{k.penanggung_jawab}</td>
-              <td className="px-4 align-middle">
-                <div className="flex flex-col items-center gap-1">
-                  <div className="h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${k.has_target ? k.persentase : 0}%` }} />
+              <tr
+                key={k.id}
+                onClick={() => navigate({ to: "/kegiatan/$id", params: { id: k.id } })}
+                className="h-14 cursor-pointer border-t border-border transition-colors duration-150 hover:bg-muted/50"
+              >
+                <td className="px-2 align-middle" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nowStarred = bookmarks.toggle(k.id);
+                      toast.success(nowStarred ? "Bookmark ditambahkan." : "Bookmark dihapus.");
+                    }}
+                    aria-label={starred ? "Hapus bookmark" : "Tambahkan bookmark"}
+                    title={starred ? "Hapus bookmark" : "Tambahkan bookmark"}
+                    className="grid h-7 w-7 place-items-center rounded-md transition hover:bg-primary/10"
+                  >
+                    <Star
+                      className={cn(
+                        "h-4 w-4 transition",
+                        starred ? "fill-primary text-primary" : "text-muted-foreground",
+                      )}
+                    />
+                  </button>
+                </td>
+                <td className="truncate px-4 align-middle font-medium text-foreground">{k.nama}</td>
+                <td className="px-4 align-middle tabular-nums">{k.tahun ?? "—"}</td>
+                <td className="truncate px-4 align-middle text-muted-foreground">{k.penanggung_jawab}</td>
+                <td className="px-4 align-middle">
+                  <div className="flex flex-col items-center gap-1">
+                    <div className="h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${k.has_target ? k.persentase : 0}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-semibold tabular-nums">
+                      {k.has_target ? `${k.persentase}%` : "—"}
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold tabular-nums">{k.has_target ? `${k.persentase}%` : "—"}</span>
-                </div>
-              </td>
-              <td className="px-4 align-middle">
-                <span className={cn("inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold", statusTone(k.status))}>{k.status}</span>
-              </td>
-              <td className="px-4 align-middle text-xs text-muted-foreground">{k.deadline ? new Date(k.deadline).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "—"}</td>
-            </tr>
+                </td>
+                <td className="px-4 align-middle">
+                  <span
+                    className={cn(
+                      "inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                      statusTone(k.status),
+                    )}
+                  >
+                    {k.status}
+                  </span>
+                </td>
+                <td className="px-4 align-middle text-xs text-muted-foreground">
+                  {k.deadline
+                    ? new Date(k.deadline).toLocaleDateString("id-ID", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "—"}
+                </td>
+              </tr>
             );
           })}
         </tbody>
